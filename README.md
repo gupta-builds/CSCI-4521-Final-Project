@@ -74,7 +74,7 @@ Put `syfi_coding_trace.jsonl.gz` in `data/raw/`. The folder is git-ignored. Neve
 These commands need no GPU:
 
 ```
-python -m unittest discover -s tests         # about 70 seconds; two tests read the real trace
+python -m unittest discover -s tests         # about 70 seconds; four tests need the real trace and skip without it
 python scripts/check_data.py                 # counts from the trace next to the expected counts
 python scripts/check_data.py --hash          # prints match or mismatch for the file's SHA-256
 python scripts/window_check.py               # compares 30 s and 60 s windows using the request schedule only
