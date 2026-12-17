@@ -1,0 +1,73 @@
+"""Window tables on disk: one CSV per split, with the run labels needed for pairing and for the bootstrap."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+import pandas as pd
+
+import config
+from goodput import results
+from goodput.plan import RunSpec
+from goodput.replay import RequestLog
+from goodput.windows import FEATURE_NAMES, Targets, make_windows
+
+LABEL_COLUMNS = ["run_id", "replay_run", "split", "stretch", "arm", "limit", "window_index"]
+TARGET_COLUMN = "goodput"
+
+
+def windows_path(results_dir: Path, split: str) -> Path:
+    """CSV with the windows of one split."""
+    return results_dir / "windows" / f"{split}.csv"
+
+
+def load_targets(results_dir: Path) -> Targets:
+    """The frozen latency targets."""
+    record = results.read_json(results_dir / results.TARGETS_NAME)
+    return Targets(first_token=record["first_token"], inter_token=record["inter_token"])
+
+
+def run_frame(spec: RunSpec, logs: Sequence[RequestLog], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> pd.DataFrame:
+    """Window rows of one finished run: its labels, the features, and the goodput."""
+    table = make_windows(logs, config.TOKEN_LIMITS[spec.limit], targets, spec.replay_run, window_seconds)
+    frame = pd.DataFrame(table.features, columns=list(FEATURE_NAMES))
+    frame.insert(0, "window_index", table.window_index)
+    for column, value in (("limit", spec.limit), ("arm", spec.arm), ("stretch", spec.stretch), ("split", spec.split),
+                          ("replay_run", spec.replay_run), ("run_id", spec.run_id)):
+        frame.insert(0, column, value)
+    frame[TARGET_COLUMN] = table.goodput
+    return frame[LABEL_COLUMNS + list(FEATURE_NAMES) + [TARGET_COLUMN]]
+
+
+def write_split_tables(results_dir: Path, specs: Sequence[RunSpec], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> dict[str, int]:
+    """Build the window CSV of every split from the finished runs; returns the number of windows written per split."""
+    frames: dict[str, list[pd.DataFrame]] = {name: [] for name in config.SPLIT_NAMES}
+    for spec in specs:
+        if spec.kind == "benchmark" and results.run_is_finished(results_dir, spec.run_id):
+            logs = results.load_logs(results.run_log_path(results_dir, spec.run_id))
+            frames[spec.split].append(run_frame(spec, logs, targets, window_seconds))
+    counts = {}
+    for split, parts in frames.items():
+        if parts:
+            table = pd.concat(parts, ignore_index=True)
+            path = windows_path(results_dir, split)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            table.to_csv(path, index=False)
+            counts[split] = len(table)
+    return counts
+
+
+def read_split(results_dir: Path, split: str) -> pd.DataFrame:
+    """The window table of one split."""
+    return pd.read_csv(windows_path(results_dir, split))
+
+
+def features_of(frame: pd.DataFrame) -> np.ndarray:
+    """Feature matrix of a window table."""
+    return frame[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
+
+
+def goodput_of(frame: pd.DataFrame) -> np.ndarray:
+    """Measured goodput of each window."""
+    return frame[TARGET_COLUMN].to_numpy(dtype=np.float64)

@@ -1,0 +1,4 @@
+# Packages beyond the course environment (Code/environment.yml, conda env csci-4521).
+# numpy, pandas, matplotlib, scikit-learn and torch come from that environment.
+# scikit-learn is used only inside tests, as a reference result.
+httpx>=0.28  # async HTTP client for goodput/replay.py; csci-4521 already has 0.28.1 (it arrives with jupyterlab), but environment.yml does not list it

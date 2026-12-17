@@ -1,0 +1,34 @@
+data/
+results/
+__pycache__/
+
+# secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials*.json
+secrets*
+.netrc
+.huggingface/
+.cache/
+
+# environments and tooling
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.idea/
+
+# build and OS litter
+*.pyc
+*.egg-info/
+*.log
+.DS_Store
+Thumbs.db
+nul
+
+# generated output
+figures/
