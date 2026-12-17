@@ -1,11 +1,11 @@
 # Handoff for the GPU benchmark
 
-This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. Nothing has run on a real vLLM server yet.
+This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. **Nothing has run on a real vLLM server yet.** The replay client has only been tested against a stub server.
 
 ## 1. Windows
 
 - A window is **30 seconds** (`config.WINDOW_SECONDS`).
-- Window ids start at 0 at the start of each run, and are counted separately for each arm. `window_real = floor(real_s / 30)` and `window_smooth = floor(smooth_s / 30)`.
+- Window ids start at 0 at the start of each run, and are counted separately for each arm. `window_real = floor(real_s / 30)` and `window_smooth = floor(smooth_s / 30)`, computed from the times as written in the CSV (whole milliseconds).
 - A run is planned as a 1,200 s span of session starts plus about 2 minutes to drain, so 22 minutes, which is **44 windows (ids 0 to 43)**. This is the nominal number. The code counts windows from the measured length of the run (`goodput/windows.py`, `count_windows`), so a run that lasts longer has more windows.
 - Some requests are scheduled at or after 1,320 s (the start of window 44), because the last sessions keep sending after the last session starts. The request files hold these rows (the highest window id is 64):
 
@@ -24,6 +24,7 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 - `output_tokens` comes straight from the trace. Nothing is re-tokenized, because the trace has counts and no text.
 - The replay client (`goodput/prompts.py`, `goodput/replay.py`) builds each prompt from random token ids. The first `prefix_tokens` ids repeat what an earlier prompt of the same session (or the provider's shared start) held, and `new_tokens` ids are fresh. So the prefix cache sees the sharing the real trace had. Each request asks for exactly `output_tokens` generated tokens (`max_tokens` and `min_tokens` are both set, and `ignore_eos` is on).
 - `real_s` is a **compressed schedule, not raw trace time**. Gaps inside a session are capped at 60 s, gaps between session starts are capped at 3,600 s, and then the starts are rescaled so the first and last session start are 1,200 s apart. The uniform arm (`smooth_s`) keeps the same sessions, order and within-session gaps, with starts evenly spaced over the same 1,200 s.
+- `real_s` and `smooth_s` are seconds after the start of the run, rounded to 3 decimals (whole milliseconds). Rounding changed no window id.
 - Both token limits (2,048 and 8,192) replay the same schedule, so there is no limit column.
 
 ## 3. Splits
@@ -46,11 +47,12 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 | `benchmark_requests_n240.csv` | 9,804 | the same at N=240 |
 | `sample_requests.csv` | 292 | whole sessions of stretch `train-s0` from the N=60 file, to start without opening a large file |
 
-Columns of every request file, in order: `session_id, request_id, real_s, smooth_s, input_tokens, output_tokens, prefix_tokens, new_tokens, provider, split, run_id, window_real, window_smooth`, then `rung` or `n_sessions`. `request_id` is the position of the call in its session. `(session_id, request_id)` is unique inside one `run_id`. `smooth_s` and `window_smooth` are empty for pilot and test rows. The files are about 3.5 MB in total and each is under 1.3 MB. Regenerate them with `python scripts/export_requests.py` (needs the trace in `data/raw/`).
+Columns of every request file, in order: `session_id, request_id, real_s, smooth_s, input_tokens, output_tokens, prefix_tokens, new_tokens, provider, split, run_id, window_real, window_smooth`, then `rung` or `n_sessions`. `request_id` is the position of the call in its session. `(session_id, request_id, run_id)` is unique inside each file. `smooth_s` and `window_smooth` are empty for pilot and test rows. The files are about 3.2 MB in total and each is under 1.1 MB. Regenerate them with `python scripts/export_requests.py` (needs the trace in `data/raw/`).
 
 ## 5. Who does what
 
-- **Anant** owns the data path, the schedules, and `goodput/replay.py`. The replay client already sends requests to a vLLM-style `/v1/completions` endpoint, but it has only been tested against the stub server in `tests/stub_vllm.py`.
+- **The replay client sends the requests.** `goodput/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. The client has only been tested against the stub server in `tests/stub_vllm.py`.
+- **Anant** owns the data path, the schedules, and `goodput/replay.py`.
 - **Myan** runs the benchmark on the GPU, measures latency, computes goodput, fits ridge (`goodput/ridge.py`), and draws the bar chart.
 - **Back to Anant** for the neural network: the processed results, meaning each run folder's `logs.csv` and `meta.json` under `results/runs/<run_id>/`, or the window CSVs from `scripts/build_windows.py`.
 
@@ -72,7 +74,8 @@ python scripts/smoke_vllm.py
 
 The README has the rest of the runbook (pilot, operating point, targets, manifest, benchmark).
 
-- `requirements.txt` lists only `httpx`. numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment, and vLLM is not listed at all. Install what is missing. Nothing in this repo has been run on Colab.
-- Four tests need the real trace and skip with a message when `data/raw/` is empty. One more (real TabPFN) skips because `tabpfn` is not installed. A fresh clone without the trace ran 314 tests, 309 passed, 5 skipped, none failed.
-- **`scripts/serve_vllm.sh` passes `--dtype bfloat16`.** Some Colab GPUs may not support that. If vLLM refuses to start, change the flag in the script. Note that `config.WEIGHTS_GB` and the capacity arithmetic assume bf16 weights.
-- Nothing has run on a real server yet. The smoke test (`scripts/smoke_vllm.py`) is the first real check.
+- `requirements.txt` lists only `httpx`. numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment (on Colab they are normally preinstalled), and vLLM is not listed at all. Install what is missing. Nothing in this repo has been run on Colab.
+- The server must keep running while the client runs, so on Colab start it in the background (for example `nohup bash scripts/serve_vllm.sh small > server.log 2>&1 &`) or in a second terminal. This is a suggestion and has not been tried.
+- Some tests need the real trace and skip with a message when `data/raw/` is empty. One more (real TabPFN) skips because `tabpfn` is not installed.
+- **`scripts/serve_vllm.sh` passes `--dtype bfloat16`.** Some Colab GPUs (for example a T4) may not support that. If vLLM refuses to start, change the flag in the script. Note that `config.WEIGHTS_GB` and the capacity arithmetic assume bf16 weights.
+- Nothing has run on a real server yet. No latency or goodput number exists. The smoke test (`scripts/smoke_vllm.py`) is the first real check.

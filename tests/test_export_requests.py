@@ -1,5 +1,6 @@
 """Tests for scripts/export_requests.py: columns, send times against a hand computation, windows, splits and the written files."""
 import math
+import re
 import sys
 import tempfile
 import unittest
@@ -14,6 +15,9 @@ from helpers import make_session, random_sessions
 
 sys.path.insert(0, str(config.PROJECT_DIR / "scripts"))
 import export_requests  # noqa: E402  (importable because the script only runs main() under __main__)
+
+
+HALF_MS = 0.0005 + 1e-9  # the most a time can move when it is rounded to whole milliseconds
 
 
 def hand_times(block, span, arm):
@@ -42,8 +46,8 @@ class RequestTableTests(unittest.TestCase):
         smooth = hand_times(self.block, config.SPAN_SECONDS, "uniform")
         for row in self.table.itertuples():
             key = (row.session_id, row.request_id)
-            self.assertAlmostEqual(row.real_s, real[key], places=9)
-            self.assertAlmostEqual(row.smooth_s, smooth[key], places=9)
+            self.assertAlmostEqual(row.real_s, real[key], delta=HALF_MS)  # the written time is the exact one rounded to the millisecond
+            self.assertAlmostEqual(row.smooth_s, smooth[key], delta=HALF_MS)
 
     def test_rows_are_in_real_send_order(self):
         self.assertTrue((np.diff(self.table["real_s"].to_numpy()) >= 0).all())
@@ -62,6 +66,21 @@ class RequestTableTests(unittest.TestCase):
         self.assertTrue(table["smooth_s"].isna().all())
         self.assertTrue(table["window_smooth"].isna().all())
         self.assertFalse(table.drop(columns=["smooth_s", "window_smooth"]).isna().any().any())
+
+    def test_times_are_whole_milliseconds(self):
+        for col in ("real_s", "smooth_s"):
+            values = self.table[col].to_numpy()
+            self.assertTrue((values == np.round(values, 3)).all())
+
+    def test_window_ids_follow_the_written_times(self):
+        block = [make_session("edge", 1.7e9, [0.0, 29.9996, 30.0004, 59.9994])]  # 29.9996 rounds up to 30.000 and moves to window 1
+        table = export_requests.request_table(block, config.SPAN_SECONDS, "train", "train-s0", True)
+        self.assertEqual(table["real_s"].tolist(), [0.0, 30.0, 30.0, 59.999])
+        self.assertEqual(table["window_real"].tolist(), [0, 1, 1, 1])
+
+    def test_round_time_removes_epoch_subtraction_noise(self):
+        self.assertEqual(export_requests.round_time(3.4679999351501465), 3.468)
+        self.assertEqual(export_requests.round_time(19.630555152893066), 19.631)
 
     def test_window_boundaries(self):
         self.assertEqual(export_requests.window_id(0.0), 0)
@@ -141,12 +160,12 @@ class BenchmarkTableTests(unittest.TestCase):
         part = self.table[self.table["run_id"] == "train-s1"]
         self.assertEqual(len(part), len(want))
         for row in part.itertuples():
-            self.assertAlmostEqual(row.real_s, want[(row.session_id, row.request_id)], places=9)
+            self.assertAlmostEqual(row.real_s, want[(row.session_id, row.request_id)], delta=HALF_MS)
 
     def test_uniform_session_starts_are_evenly_spaced(self):
         part = self.table[(self.table["run_id"] == "validation-s0") & (self.table["request_id"] == 0)].sort_values("smooth_s")
         gaps = np.diff(part["smooth_s"].to_numpy())
-        self.assertTrue(np.allclose(gaps, config.SPAN_SECONDS / 39))
+        self.assertTrue(np.allclose(gaps, config.SPAN_SECONDS / 39, rtol=0, atol=2 * HALF_MS))  # each start moved by at most half a millisecond
 
 
 class ExportAllTests(unittest.TestCase):
@@ -182,6 +201,7 @@ class ExportAllTests(unittest.TestCase):
             self.assertFalse(back.drop(columns=["smooth_s", "window_smooth"]).isna().any().any())
             raw = (Path(tmp) / "benchmark_requests_n20.csv").read_bytes()
             self.assertNotIn(b"\r", raw)
+            self.assertIsNone(re.search(rb"\.\d{4,}", raw))  # no time (or anything else) carries more than 3 decimals
 
     def test_sizes_that_do_not_fit_are_skipped(self):
         sessions = random_sessions(1000, seed=1)  # largest N is 50 (150 test sessions / 3 stretches)

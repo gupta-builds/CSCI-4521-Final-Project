@@ -17,6 +17,7 @@ SPLIT_LABELS = ("pilot",) + config.SPLIT_NAMES  # the pilot block is carved out 
 SAMPLE_ROWS = 300  # about this many rows go to sample_requests.csv
 OUT_DIR = config.PROJECT_DIR / "handoff"
 RUN_END = config.TARGET_WINDOWS_PER_RUN * config.WINDOW_SECONDS  # a send at or past this time lands in window 44 or later
+TIME_DECIMALS = 3  # send times are written in whole milliseconds
 
 
 def window_id(seconds):
@@ -24,20 +25,26 @@ def window_id(seconds):
     return math.floor(seconds / config.WINDOW_SECONDS)
 
 
+def round_time(seconds):
+    """a send time rounded to whole milliseconds, which drops the noise of subtracting epoch seconds"""
+    return round(seconds, TIME_DECIMALS)
+
+
 def request_table(block, span, split, run_id, has_uniform):
     """one row per request of a block, with the original and (when the split uses it) the uniform send time"""
     arms = runs.make_arms(block, span)
     smooth = {}  # (session, round) -> send time in the uniform arm
     if has_uniform:
-        smooth = {(r.session_id, r.round_index): r.send_time for r in replay.build_schedule(arms["uniform"])}
+        smooth = {(r.session_id, r.round_index): round_time(r.send_time) for r in replay.build_schedule(arms["uniform"])}
     rows = []
     for r in replay.build_schedule(arms["original"]):  # already in real send order
         t = smooth.get((r.session_id, r.round_index))  # None when the split has no uniform arm
+        real = round_time(r.send_time)  # the window id is taken from the written time, so a reader gets the same id
         rows.append({
-            "session_id": r.session_id, "request_id": r.round_index, "real_s": r.send_time, "smooth_s": t,
+            "session_id": r.session_id, "request_id": r.round_index, "real_s": real, "smooth_s": t,
             "input_tokens": r.input_tokens, "output_tokens": r.output_tokens, "prefix_tokens": r.prefix_tokens,
             "new_tokens": r.new_tokens, "provider": r.provider, "split": split, "run_id": run_id,
-            "window_real": window_id(r.send_time), "window_smooth": None if t is None else window_id(t),
+            "window_real": window_id(real), "window_smooth": None if t is None else window_id(t),
         })
     table = pd.DataFrame(rows, columns=COLUMNS)
     table["smooth_s"] = table["smooth_s"].astype("float64")  # an empty column stays numeric, written as empty cells
