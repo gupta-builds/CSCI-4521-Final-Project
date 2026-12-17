@@ -146,11 +146,18 @@ class TrainingTests(unittest.TestCase):
         restored = float(np.mean((mlp.predict_network(model, xv) - yv) ** 2))
         self.assertAlmostEqual(restored, min(history.validation_loss), places=5)
 
-    def test_default_file_is_under_results_and_ignored_by_git(self):
+    def test_default_file_is_under_results(self):
         self.assertEqual(mlp.CHECKPOINT_DIR, config.RESULTS_DIR / "checkpoints")
         self.fit(max_epochs=1, seed=4521)
         self.assertTrue((mlp.CHECKPOINT_DIR / "best_seed4521.pt").exists())
-        ignored = subprocess.run(["git", "check-ignore", "-q", "results/checkpoints/best_seed4521.pt"], cwd=config.PROJECT_DIR)
+
+    def test_default_file_is_ignored_by_git(self):
+        try:
+            ignored = subprocess.run(["git", "check-ignore", "-q", "results/checkpoints/best_seed4521.pt"], cwd=config.PROJECT_DIR)
+        except FileNotFoundError:
+            self.skipTest("git is not installed")
+        if ignored.returncode == 128:  # git's code for an error such as "not a git repository"
+            self.skipTest("this folder is not a git repository")
         self.assertEqual(ignored.returncode, 0)
 
     def test_training_is_reproducible(self):

@@ -12,13 +12,13 @@ The data is TraceLab v0.0.2 (Zhu et al., [arXiv:2606.30560](https://arxiv.org/ab
 
 ## Status
 
-Nothing has run on a GPU yet. The code, the unit tests and a dry run against a stub server all work, but there are no real latency or goodput results. Every number in this handout that comes from the trace was measured with `scripts/check_data.py`, `scripts/window_check.py` or `scripts/make_manifest.py` on the real data file. The GPU is not chosen yet, so the sizing scripts take the GPU memory as an argument.
+Nothing has run on a GPU yet. The code, the unit tests and a dry run against a stub server all work, but there are no real latency or goodput results. Every number in this handout that comes from the trace was measured with `scripts/check_data.py`, `scripts/window_check.py` or `scripts/make_manifest.py` on the real data file. The GPU is not chosen yet, so the sizing scripts take the GPU memory as an argument. The project notebook is pending: it is not in this repository yet.
 
 ## What this project does
 
 We test whether evenly spacing the start times of coding-agent sessions changes the best value of vLLM's `max_num_batched_tokens` (the cap on tokens processed in one scheduler step). We compare two values, a small one (2,048) and a large one (8,192). "Best" means the highest goodput: requests per second that meet a first-token latency target and a mean inter-token latency target. Both targets are frozen from a pilot run, so every later run is judged by the same rule.
 
-We also train two models that predict the goodput of a 30-second window from its request schedule and the token limit: a feed-forward network in PyTorch written from scratch, and ridge regression in NumPy. Both are judged by mean absolute error (MAE) on test windows against a baseline that always predicts the training mean. TabPFN is an optional extra-credit comparison.
+We also train two models that predict the goodput of a 30-second window from its request schedule and the token limit: a feed-forward network in PyTorch written from scratch, and ridge regression in NumPy (closed form). Both are judged by mean absolute error (MAE) on test windows against a baseline that always predicts the training mean. TabPFN is an optional extra-credit comparison.
 
 The data is TraceLab v0.0.2. The served model is `Qwen/Qwen3-0.6B`, with a 32,768-token context window.
 
@@ -48,10 +48,10 @@ goodput/
   results.py           files under results/
   windows.py           30-second windows: 14 features, goodput labels, latency targets, scaling
   dataset.py           window tables on disk
-  ridge.py             closed-form ridge regression in NumPy
-  mlp.py               feed-forward network in PyTorch (nn.Linear and nn.ReLU, Adam)
+  ridge.py             closed-form ridge regression in NumPy, and fit_ridge_gd (gradient descent, a check on the closed form)
+  mlp.py               feed-forward network in PyTorch (nn.Linear, F.relu, Dataset and DataLoader, Adam, early stopping through torch.save)
   fitting.py           ridge penalty choice, network grid, five seeds
-  metrics.py           MAE, baseline, moving-block bootstrap, per-run MAE, decision scores
+  metrics.py           MAE, baseline, per-run MAE with its spread and gaps, block bootstrap (extension), decision scores
   evaluation.py        the test report
   training.py          trains and scores everything
   analysis.py          the experiment question: large minus small under each arm
@@ -67,19 +67,46 @@ Code under `goodput/` and `scripts/` imports only the standard library, NumPy, p
 
 ## Setup
 
-Use the conda environment `csci-4521` (Python 3.12). The only extra package is `httpx`, listed in `requirements.txt`, and the environment already has it. Nothing here installs anything.
+### Which file does what
 
-Put `syfi_coding_trace.jsonl.gz` in `data/raw/`. The folder is git-ignored. Never commit the data.
+- `environment.yml` is in the course `Code` folder, one level above this project, and is **not part of this repository**. It describes the conda environment `csci-4521`: Python 3.12, numpy, pandas, matplotlib, seaborn, scikit-learn, Jupyter and the CPU build of PyTorch.
+- `requirements.txt` (here) lists the one package that environment does not list, `httpx`. Install it with `pip install -r requirements.txt`. The development machine already had httpx 0.28.1 (it arrives with jupyterlab), so there the command changes nothing.
+- `requirements-extra.txt` (here) lists `tabpfn`, for the optional extra-credit comparison only. Nothing in the course code imports it.
+- `scipy` is optional: one test uses it as a reference and skips without it.
 
-These commands need no GPU:
+What you need, with or without the course environment: Python 3.12 and numpy, pandas, matplotlib, scikit-learn, torch and httpx. The code was developed and tested with Python 3.12.14, numpy 2.5.3, pandas 3.0.6, matplotlib 3.11.2, scikit-learn 1.9.1, torch 2.15.0 (CPU) and httpx 0.28.1. For the GPU runbook you also need vLLM on Linux, which no file here installs.
+
+### What is and is not in the repository
+
+- In the repository: the code (`goodput/`, `scripts/`, `config.py`, `extra_credit/`), the tests, `HANDOFF.md`, and the request schedules in `handoff/` (about 3 MB of CSV files).
+- Not in the repository, by design: `data/` (the trace, about 100 MB) and `results/` (run logs, window tables, models, checkpoints, figures). Both are git-ignored. `environment.yml` and the notebook are not here either.
+
+### The trace
+
+Download TraceLab v0.0.2 from the source linked above and save it as `data/raw/syfi_coding_trace.jsonl.gz`. Its SHA-256 is `11ce51ec0a25e3d1d95b025bca2f7d1647e47571eb7cc968acd5fc64d4b4fb65`. `python scripts/check_data.py --hash` prints `match` or `mismatch` for the file. Never commit the trace.
+
+### Order of commands, no GPU
+
+Run these from this folder with the `csci-4521` environment active. Without the trace, the unit tests and the dry run still work (the dry run builds its own small synthetic trace); the three commands that read the real trace do not.
 
 ```
-python -m unittest discover -s tests         # about 70 seconds; four tests need the real trace and skip without it
+python -m unittest discover -s tests         # about 80 seconds; four tests need the real trace and one needs tabpfn, each skips with a message
+python scripts/check_data.py --hash          # needs the trace: match or mismatch for the file's SHA-256
 python scripts/check_data.py                 # counts from the trace next to the expected counts
-python scripts/check_data.py --hash          # prints match or mismatch for the file's SHA-256
 python scripts/window_check.py               # compares 30 s and 60 s windows using the request schedule only
+python scripts/export_requests.py            # rewrites handoff/ from the trace
 python tests/dry_run.py                      # the whole pipeline against a stub server, about 3 minutes
 ```
+
+The dry run writes to `results/dry_run` and skips finished steps. To run it again from scratch, pass a new folder: `python tests/dry_run.py --results-dir results/dry_run_2`.
+
+### Order of commands, with a GPU
+
+Follow the numbered GPU runbook below, steps 1 to 15: capacity, then the server for one limit, smoke test, pilot, the other limit, operating point, targets, manifest, benchmark for each limit, window tables, training, analysis, figures. Steps 12 to 15 need no GPU and no server, only the run folders from the earlier steps (and the trace, for figure 7).
+
+### Colab notes
+
+Nothing here has been run on Colab. For Myan's start, see section 6 of `HANDOFF.md`. In short: clone the repository, put the trace in `data/raw/`, run `pip install -r requirements.txt`, install vLLM (not listed in any file here), and start the server in the background or in a second terminal while the client runs. `scripts/serve_vllm.sh` passes `--dtype bfloat16`, which some Colab GPUs do not support. Colab storage is lost when the session ends, so copy `results/` somewhere safe before it closes.
 
 ## Choosing the window length
 
@@ -127,13 +154,20 @@ results/
   runs/<run_id>/logs.csv, meta.json      one folder per benchmark run (meta.json marks it finished)
   windows/{train,validation,test}.csv    one row per window: labels, 14 features, goodput
   models/metrics.json, test_predictions.csv
+  checkpoints/best_seed<N>.pt            the network's best weights during early stopping (rewritten by each training)
   analysis.json
   figures/*.png                          figures 1 to 7
 ```
 
 ## Evaluation
 
-The primary metric is MAE on the test windows against the training-mean baseline. Intervals come from a moving-block bootstrap (blocks of 5 neighbouring windows that never cross a run boundary, 2,000 resamples, seed 4521), because neighbouring windows are correlated. We report them for each MAE and for baseline MAE minus model MAE, and also print the MAE of every test run. Decision metrics are computed on paired windows (same stretch and window index under the small and large limit): how often the model picks the higher-goodput limit, and the mean goodput lost by its picks. The network's winning setting from the validation grid is retrained with seeds 4521 to 4525, and we report the mean and standard deviation of its test MAE.
+**Primary comparison, per run (the course method, Homework 3 question 4).** Each test run (one stretch at one token limit) gets its own MAE for the baseline, ridge and the network. We report the mean and the standard deviation of that MAE across the test runs. We also report the paired gap between two models run by run (baseline minus ridge, baseline minus network, ridge minus network; a positive gap means the second model has the lower error), its standard deviation, the gap divided by the average of the two models' standard deviations, and in how many runs the second model wins. These are in `metrics.json` under `run_mae_summary` (per model) and `run_gaps`. There are only 4 to 6 test runs, so the spreads are rough.
+
+**Extension, not covered by the course.** We also report 95% intervals from a moving-block bootstrap (blocks of 5 neighbouring windows that never cross a run boundary, 2,000 resamples, seed 4521), because the windows inside one run are correlated, not independent (ISL section 3.3.3). Their keys end in `_ext_block_bootstrap`. They are kept as a second opinion and do not replace the per-run comparison.
+
+Decision metrics are computed on paired windows (same stretch and window index under the small and large limit): how often the model picks the higher-goodput limit, and the mean goodput lost by its picks. The network's winning setting from the validation grid is retrained with seeds 4521 to 4525, and we report the mean and standard deviation of its test MAE.
+
+How the models are fitted: ridge uses the closed form (Deep Learning book Eq. 7.17) with the penalty chosen on the validation windows. `fit_ridge_gd` solves the same problem by gradient descent with step size 1/L, as in Homework 3, and a test shows the two agree; it is not used for the results. The network takes its mini-batches from a `Dataset` and a `DataLoader`, is seeded with `torch.manual_seed`, and early stopping saves the best weights with `torch.save` and restores them with `load_state_dict`.
 
 ## Limitations
 
@@ -144,7 +178,7 @@ The primary metric is MAE on the test windows against the training-mean baseline
 - **Truncated pool.** Each session is cut at its first call that is missing a time, has a zero token count, or does not fit the context window. The pool is therefore the early part of every session and skews short. It holds 6,810 sessions and 36,296 calls, and about 38% of its sessions (44% of its calls) are Codex.
 - **Session-level split.** Splits are by session, not by user. One user holds 24.8% of the pool, so test sessions share a user with training sessions.
 - **Mild clumping.** On the real train stretches the original arm has an index of dispersion of about 1.3 to 2.0 per 60 s bin (1 is a Poisson process, 0 is perfectly even), so the difference between the two arms may be small. `make_manifest.py` prints this number for the chosen N, and figure 7 shows the two schedules.
-- **Small data for the models.** Only a few hundred windows per split. The test intervals are wide, and the network and ridge may not beat the baseline by much.
+- **Small data for the models.** Only a few hundred windows per split, and only 4 to 6 test runs. The per-run spreads and the bootstrap intervals are wide, and the network and ridge may not beat the baseline by much.
 
 ## References
 
@@ -152,4 +186,5 @@ The primary metric is MAE on the test windows against the training-mean baseline
 - Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", SOSP 2023 (vLLM).
 - Qwen3-0.6B model card, Qwen team (Hugging Face).
 - TabPFN (Prior Labs): version 2 is Apache 2.0 with attribution; the default newer model needs a license click-through or the `TABPFN_TOKEN` variable.
-- James et al., An Introduction to Statistical Learning, Section 6.2 (ridge regression).
+- James et al., An Introduction to Statistical Learning, Section 6.2 (ridge regression) and Section 3.3.3 (correlation of error terms).
+- Goodfellow, Bengio and Courville, Deep Learning, Eq. 7.17 (the closed form of ridge regression).
