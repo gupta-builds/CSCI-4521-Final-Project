@@ -2,6 +2,14 @@
 
 CSCI 4521 (Applied Machine Learning, University of Minnesota) final project.
 
+Authors: Anant Gupta and Myan.
+
+Setting up the GPU benchmark? Start with [`HANDOFF.md`](HANDOFF.md): window length, token counts, splits, the CSV schedules in `handoff/`, and who does what.
+
+## Data and attribution
+
+The data is TraceLab v0.0.2 (Zhu et al., [arXiv:2606.30560](https://arxiv.org/abs/2606.30560)), released under CC BY 4.0. The data is not in this repository: the trace file is about 100 MB, too large for a normal git repository, so `data/` is git-ignored. Download it from the TraceLab source linked above and put it in `data/raw/syfi_coding_trace.jsonl.gz` (see Setup).
+
 ## Status
 
 Nothing has run on a GPU yet. The code, the unit tests and a dry run against a stub server all work, but there are no real latency or goodput results. Every number in this handout that comes from the trace was measured with `scripts/check_data.py`, `scripts/window_check.py` or `scripts/make_manifest.py` on the real data file. The GPU is not chosen yet, so the sizing scripts take the GPU memory as an argument.
@@ -50,7 +58,8 @@ goodput/
   figures.py           the seven figures
 extra_credit/
   tabpfn_model.py      zero-shot TabPFN (the only place a pre-trained model is allowed)
-scripts/               one script per step of the runbook below
+scripts/               one script per step of the runbook below, plus export_requests.py (writes handoff/)
+handoff/               CSV request schedules for the GPU benchmark (see HANDOFF.md)
 tests/                 unit tests, a stub vLLM server, and dry_run.py
 ```
 
