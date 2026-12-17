@@ -1,5 +1,8 @@
 """Tests for goodput.mlp: architecture, forward pass against a NumPy reference, seeding, training and early stopping."""
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -45,18 +48,42 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual([l.out_features for l in linears], [*config.HIDDEN_SIZES, 1])
 
 
+class DatasetTests(unittest.TestCase):
+    def test_dataset_has_len_and_getitem_with_float32_tensors(self):
+        x, y = nonlinear_data(10, 0)
+        data = mlp.WindowData(x, y)
+        self.assertIsInstance(data, torch.utils.data.Dataset)
+        self.assertEqual(len(data), 10)
+        features, target = data[3]
+        self.assertEqual((features.dtype, target.dtype), (torch.float32, torch.float32))
+        np.testing.assert_allclose(features.numpy(), x[3], rtol=1e-6)
+        self.assertAlmostEqual(float(target), y[3], places=5)
+
+    def test_dataloader_gives_every_window_once_per_epoch_in_a_shuffled_order(self):
+        x, y = nonlinear_data(50, 1)
+        loader = torch.utils.data.DataLoader(mlp.WindowData(x, y), batch_size=16, shuffle=True)
+        sizes, seen = [], []
+        for features, target in loader:
+            sizes.append(len(target))
+            seen.extend(target.tolist())
+        self.assertEqual(sizes, [16, 16, 16, 2])  # the short last batch is kept
+        self.assertEqual(sorted(seen), sorted(np.float32(y).tolist()))
+        self.assertNotEqual(seen, np.float32(y).tolist())  # shuffled, not in the original order
+
+
 class SeedTests(unittest.TestCase):
     def test_same_seed_same_weights_and_different_seed_differs(self):
         a, b, c = mlp.FeedForward(4, seed=1), mlp.FeedForward(4, seed=1), mlp.FeedForward(4, seed=2)
         self.assertTrue(torch.equal(a.hidden[0].weight, b.hidden[0].weight))
         self.assertFalse(torch.equal(a.hidden[0].weight, c.hidden[0].weight))
 
-    def test_building_a_network_leaves_the_global_generator_alone(self):
-        torch.manual_seed(123)
-        expected = torch.rand(3)
-        torch.manual_seed(123)
-        mlp.FeedForward(4, seed=9)
-        self.assertTrue(torch.equal(torch.rand(3), expected))
+    def test_weights_do_not_depend_on_earlier_use_of_the_generator(self):
+        first = mlp.FeedForward(4, seed=3)
+        torch.rand(100)  # unrelated draws, then another network, then the same seed again
+        mlp.FeedForward(4, seed=8)
+        second = mlp.FeedForward(4, seed=3)
+        for a, b in zip(first.state_dict().values(), second.state_dict().values()):
+            self.assertTrue(torch.equal(a, b))
 
 
 class TrainingTests(unittest.TestCase):
@@ -103,17 +130,60 @@ class TrainingTests(unittest.TestCase):
         self.assertAlmostEqual(restored, history.validation_loss[history.best_epoch - 1], places=5)
         self.assertEqual(history.validation_loss[history.best_epoch - 1], min(history.validation_loss))
 
+    def test_best_weights_go_to_a_file_and_come_back_from_it(self):
+        rng = np.random.default_rng(6)
+        x, y, xv, yv = rng.normal(size=(60, 4)), rng.normal(size=60), rng.normal(size=(60, 4)), rng.normal(size=60)
+        model = mlp.FeedForward(4, (32, 32))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sub" / "best.pt"  # the folder does not exist yet
+            history = mlp.train_network(model, x, y, xv, yv, learning_rate=0.01, batch_size=16, patience=3, path=path)
+            self.assertTrue(path.exists())
+            saved = torch.load(path)
+            self.assertEqual(list(saved), list(model.state_dict()))
+            for name, value in model.state_dict().items():
+                self.assertTrue(torch.equal(saved[name], value))  # the model holds exactly what the file holds
+        self.assertGreater(history.epochs_run, history.best_epoch)  # training went on past the best epoch, so the restore did something
+        restored = float(np.mean((mlp.predict_network(model, xv) - yv) ** 2))
+        self.assertAlmostEqual(restored, min(history.validation_loss), places=5)
+
+    def test_default_file_is_under_results_and_ignored_by_git(self):
+        self.assertEqual(mlp.CHECKPOINT_DIR, config.RESULTS_DIR / "checkpoints")
+        self.fit(max_epochs=1, seed=4521)
+        self.assertTrue((mlp.CHECKPOINT_DIR / "best_seed4521.pt").exists())
+        ignored = subprocess.run(["git", "check-ignore", "-q", "results/checkpoints/best_seed4521.pt"], cwd=config.PROJECT_DIR)
+        self.assertEqual(ignored.returncode, 0)
+
     def test_training_is_reproducible(self):
         first, _ = self.fit(max_epochs=5)
         second, _ = self.fit(max_epochs=5)
         np.testing.assert_array_equal(mlp.predict_network(first, self.x_test), mlp.predict_network(second, self.x_test))
 
-    def test_training_leaves_global_generator_alone(self):
-        torch.manual_seed(7)
-        expected = torch.rand(2)
-        torch.manual_seed(7)
-        self.fit(max_epochs=2)
-        self.assertTrue(torch.equal(torch.rand(2), expected))
+    def train_one(self, seed, **kwargs):
+        """a network built and trained with one seed, returned with its predictions"""
+        model = mlp.FeedForward(4, (16, 8), seed=seed)
+        mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=seed, **kwargs)
+        return model, mlp.predict_network(model, self.x_test)
+
+    def test_same_seed_gives_the_same_trained_weights(self):
+        a, _ = self.train_one(4521)
+        b, _ = self.train_one(4521)
+        for x, y in zip(a.state_dict().values(), b.state_dict().values()):
+            self.assertTrue(torch.equal(x, y))
+        c, _ = self.train_one(4522)
+        self.assertFalse(torch.equal(a.hidden[0].weight, c.hidden[0].weight))
+
+    def test_two_models_in_one_process_do_not_disturb_each_other(self):
+        _, alone = self.train_one(4521)  # the reference: seed 4521 trained with nothing else going on
+        _, other_first = self.train_one(4522)  # train a different model first ...
+        _, after = self.train_one(4521)  # ... then seed 4521 again
+        np.testing.assert_array_equal(after, alone)
+        model_a = mlp.FeedForward(4, (16, 8), seed=4521)  # interleaved: build A, build and train B, then train A
+        model_b = mlp.FeedForward(4, (16, 8), seed=4522)
+        mlp.train_network(model_b, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4522)
+        torch.rand(50)  # and some unrelated use of the generator in between
+        mlp.train_network(model_a, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4521)
+        np.testing.assert_array_equal(mlp.predict_network(model_a, self.x_test), alone)
+        np.testing.assert_array_equal(mlp.predict_network(model_b, self.x_test), other_first)
 
     def test_defaults_match_the_decisions_table(self):
         self.assertEqual((config.PATIENCE, config.MAX_EPOCHS), (5, 100))

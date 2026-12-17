@@ -1,32 +1,35 @@
 """Feed-forward network in PyTorch from nn.Linear layers with ReLU, trained from scratch with Adam, MSE and early stopping."""
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass, field
-from typing import Sequence
+from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch import nn
+from torch.utils.data import DataLoader, Dataset
 
 import config
+
+CHECKPOINT_DIR = config.RESULTS_DIR / "checkpoints"  # best weights of the network in training; results/ is git-ignored
 
 
 class FeedForward(nn.Module):
     """Fully connected network: nn.Linear then ReLU for each hidden layer, one nn.Linear output (lecture 4.3 pattern)."""
 
-    def __init__(self, n_features: int, hidden_sizes: Sequence[int] = config.HIDDEN_SIZES, seed: int = config.SEED) -> None:
+    def __init__(self, n_features, hidden_sizes=config.HIDDEN_SIZES, seed=config.SEED):
+        """seed torch, then draw the weights of every layer"""
         super().__init__()
-        with torch.random.fork_rng(devices=[]):  # seed the weight draw without touching the global generator
-            torch.manual_seed(seed)
-            widths = [n_features, *hidden_sizes]
-            self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])
-            self.output = nn.Linear(widths[-1], 1)
+        torch.manual_seed(seed)  # the course habit: one seed, set just before the draw
+        widths = [n_features, *hidden_sizes]
+        self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])
+        self.output = nn.Linear(widths[-1], 1)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Predicted goodput for each row of x."""
+    def forward(self, x):
+        """predicted goodput for each row of x"""
         for layer in self.hidden:
-            x = torch.relu(layer(x))
+            x = F.relu(layer(x))
         return self.output(x).squeeze(-1)
 
 
@@ -39,56 +42,66 @@ class TrainingHistory:
     epochs_run: int = 0
 
 
-def _to_tensor(array: np.ndarray) -> torch.Tensor:
-    """float32 tensor from a NumPy array."""
-    return torch.as_tensor(np.asarray(array), dtype=torch.float32)
+def _to_tensor(array):
+    """float32 tensor from a numpy array, as in the course notebooks"""
+    return torch.from_numpy(np.asarray(array, dtype=np.float32))
 
 
-def train_network(
-    model: FeedForward,
-    train_features: np.ndarray,
-    train_targets: np.ndarray,
-    validation_features: np.ndarray,
-    validation_targets: np.ndarray,
-    learning_rate: float = config.LEARNING_RATE,
-    batch_size: int = config.BATCH_SIZE,
-    max_epochs: int = config.MAX_EPOCHS,
-    patience: int = config.PATIENCE,
-    seed: int = config.SEED,
-) -> TrainingHistory:
-    """Mini-batch Adam on MSE; stop after `patience` epochs without a better validation loss and restore the best weights."""
-    x_train, y_train = _to_tensor(train_features), _to_tensor(train_targets)
-    x_val, y_val = _to_tensor(validation_features), _to_tensor(validation_targets)
+class WindowData(Dataset):
+    """features and targets of the windows as float32 tensors, one sample per window (the pattern of lectures 4.3 and 4.5)"""
+
+    def __init__(self, x, y):
+        """keep the inputs and targets as tensors"""
+        self.x = torch.from_numpy(np.asarray(x, dtype=np.float32))
+        self.y = torch.from_numpy(np.asarray(y, dtype=np.float32))
+
+    def __len__(self):
+        """number of windows"""
+        return len(self.x)
+
+    def __getitem__(self, i):
+        """features and target of window i"""
+        return self.x[i], self.y[i]
+
+
+def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LEARNING_RATE, batch_size=config.BATCH_SIZE,
+                  max_epochs=config.MAX_EPOCHS, patience=config.PATIENCE, seed=config.SEED, path=None):
+    """mini-batch adam on mse from a dataloader; stop after patience epochs without a better validation loss and restore the best weights"""
+    path = Path(path) if path else CHECKPOINT_DIR / "best_seed{}.pt".format(seed)  # one file per seed, rewritten by every training
+    path.parent.mkdir(parents=True, exist_ok=True)
+    train = WindowData(train_x, train_y)
+    val = WindowData(val_x, val_y)
+    torch.manual_seed(seed)  # sets the batch order of every epoch; each training starts from its own seed
+    loader = DataLoader(train, batch_size=batch_size, shuffle=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()
-    shuffler = torch.Generator().manual_seed(seed)  # own generator, so batch order is reproducible and global state is untouched
     history = TrainingHistory()
-    best_loss, best_state, waited = float("inf"), copy.deepcopy(model.state_dict()), 0
+    best_loss, waited = float("inf"), 0
+    torch.save(model.state_dict(), path)  # the starting weights, in case no epoch ever improves
     for epoch in range(1, max_epochs + 1):
         model.train()
-        order = torch.randperm(len(x_train), generator=shuffler)
         total = 0.0
-        for start in range(0, len(order), batch_size):
-            batch = order[start:start + batch_size]
+        for x, y in loader:  # one shuffled mini-batch at a time
             optimizer.zero_grad()
-            loss = loss_fn(model(x_train[batch]), y_train[batch])
+            loss = loss_fn(model(x), y)
             loss.backward()
             optimizer.step()
-            total += loss.item() * len(batch)  # weight by batch size so a short last batch does not skew the mean
+            total += loss.item() * len(x)  # weight by batch size so a short last batch does not skew the mean
         model.eval()
         with torch.no_grad():
-            validation_loss = loss_fn(model(x_val), y_val).item()
-        history.train_loss.append(total / len(x_train))
+            validation_loss = loss_fn(model(val.x), val.y).item()
+        history.train_loss.append(total / len(train))
         history.validation_loss.append(validation_loss)
         history.epochs_run = epoch
         if validation_loss < best_loss:
-            best_loss, best_state, waited = validation_loss, copy.deepcopy(model.state_dict()), 0
+            best_loss, waited = validation_loss, 0
+            torch.save(model.state_dict(), path)  # the best weights so far go to disk
             history.best_epoch = epoch
         else:
             waited += 1
             if waited >= patience:
                 break
-    model.load_state_dict(best_state)  # early stopping returns the best epoch, not the last
+    model.load_state_dict(torch.load(path))  # early stopping returns the best epoch, not the last
     return history
 
 

@@ -4,7 +4,8 @@ import unittest
 import numpy as np
 from sklearn.linear_model import Ridge  # reference implementation, used only inside this test
 
-from goodput.ridge import RidgeRegression, select_penalty
+from goodput.ridge import RidgeRegression, fit_ridge_gd, select_penalty
+from goodput.windows import Standardizer
 
 
 def make_data(n=300, p=6, noise=0.1, seed=0):
@@ -81,6 +82,57 @@ class PenaltyPositiveTests(unittest.TestCase):
         model = RidgeRegression(1.0).fit(x, y)
         self.assertTrue(np.all(np.isfinite(model.coef_)))
         np.testing.assert_allclose(model.coef_[0], model.coef_[-1])  # ridge splits the weight equally
+
+
+class GradientDescentTests(unittest.TestCase):
+    """fit_ridge_gd against the closed form (Deep Learning book Eq. 7.17) on standardized training features"""
+    TOLERANCE = 1e-6  # the two solutions must agree within this on every coefficient, the intercept and every prediction
+
+    def closed_form(self, x, y, penalty):
+        """the closed-form model on features standardized with the training rows, and a predict function for raw features"""
+        scaler = Standardizer().fit(x)
+        model = RidgeRegression(penalty).fit(scaler.transform(x), y)
+        return model, lambda raw: model.predict(scaler.transform(raw))
+
+    def test_agrees_with_the_closed_form_on_a_small_case(self):
+        x, y, _ = make_data(n=120, p=4, noise=0.5, seed=10)
+        x_new = make_data(n=50, p=4, seed=11)[0] * 1.5 + 2.0  # new rows on a different scale: only training statistics may be used
+        for penalty in (0.0, 0.5, 5.0, 100.0):
+            gd = fit_ridge_gd(x, y, penalty)
+            closed, closed_predict = self.closed_form(x, y, penalty)
+            scaler = Standardizer().fit(x)
+            np.testing.assert_allclose(gd.coef_ * scaler.std, closed.coef_, atol=self.TOLERANCE)  # coefficients on the standardized scale
+            np.testing.assert_allclose(gd.predict(x), closed_predict(x), atol=self.TOLERANCE)
+            np.testing.assert_allclose(gd.predict(x_new), closed_predict(x_new), atol=self.TOLERANCE)
+            self.assertAlmostEqual(gd.intercept_, float(closed.intercept_ - scaler.mean @ (closed.coef_ / scaler.std)), delta=self.TOLERANCE)
+
+    def test_agrees_with_the_closed_form_on_correlated_features(self):
+        x, y, _ = make_data(n=150, p=5, seed=12)
+        x = np.column_stack([x, x[:, 0] + 0.05 * np.random.default_rng(0).normal(size=len(x))])  # a nearly repeated column
+        gd = fit_ridge_gd(x, y, 1.0)
+        _, closed_predict = self.closed_form(x, y, 1.0)
+        np.testing.assert_allclose(gd.predict(x), closed_predict(x), atol=self.TOLERANCE)
+        self.assertLess(gd.steps_, 100000)  # it stopped on the gradient rule, not on the step limit
+
+    def test_step_size_is_one_over_the_largest_hessian_eigenvalue(self):
+        x, y, _ = make_data(n=80, p=3, seed=13)
+        z = (x - x.mean(axis=0)) / x.std(axis=0)
+        hessian = 2 * (z.T @ z + 3.0 * np.eye(3))  # second derivative of rss + penalty * |w|^2
+        self.assertAlmostEqual(fit_ridge_gd(x, y, 3.0).step_, 1.0 / np.linalg.eigvalsh(hessian).max(), places=12)
+
+    def test_the_intercept_is_not_penalised(self):
+        x, y, _ = make_data(n=100, p=3, seed=14)
+        a, b = fit_ridge_gd(x, y, 50.0), fit_ridge_gd(x, y + 100.0, 50.0)
+        np.testing.assert_allclose(a.coef_, b.coef_, atol=1e-9)
+        self.assertAlmostEqual(b.intercept_ - a.intercept_, 100.0, places=8)
+        huge = fit_ridge_gd(x, y, 1e9)  # a huge penalty flattens the weights but leaves the intercept at the training mean
+        np.testing.assert_allclose(huge.predict(x), y.mean(), atol=1e-3)
+
+    def test_it_is_not_the_default_and_rejects_a_negative_penalty(self):
+        x, y, _ = make_data(n=60, p=3, seed=15)
+        self.assertIsNone(getattr(RidgeRegression(1.0).fit(x, y), "steps_", None))  # the class and select_penalty still use the closed form
+        with self.assertRaises(ValueError):
+            fit_ridge_gd(x, y, -1.0)
 
 
 class UsageTests(unittest.TestCase):
