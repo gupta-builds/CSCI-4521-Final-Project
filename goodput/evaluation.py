@@ -1,6 +1,7 @@
-"""Score predictions on the test windows: MAE with block-bootstrap intervals, per-run MAE, and small-versus-large decisions."""
+"""Score predictions on the test windows: per-run MAE with its spread and gaps (primary), a block-bootstrap extension, and small-versus-large decisions."""
 from __future__ import annotations
 
+import itertools
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -11,24 +12,39 @@ from goodput import metrics
 BASELINE = "baseline"
 
 
-def evaluate(test: pd.DataFrame, predictions: Mapping[str, np.ndarray], baseline_name: str = BASELINE) -> dict:
-    """Test-window MAE of each model against the training-mean baseline, with block-bootstrap intervals and small-versus-large decisions."""
+def evaluate(test, predictions, baseline_name=BASELINE):
+    """test mae of each model against the baseline: per-run mean and spread and gaps (primary), block-bootstrap extension, decisions"""
     # `test` needs the columns goodput, replay_run, window_index, split, stretch, arm and limit; `predictions` maps a model name to one value per row
     truth = test["goodput"].to_numpy(dtype=np.float64)
     runs, indices = test["replay_run"].to_numpy(), test["window_index"].to_numpy()
     report = {"n_windows": int(len(test)), "n_runs": int(len(np.unique(runs))), "models": {}, "decisions": {}}
     for name, predicted in predictions.items():
+        per_run = metrics.per_run_mae(truth, predicted, runs)
         entry = {
             "mae": metrics.mean_absolute_error(truth, predicted),
-            "mae_interval": metrics.block_mae_interval(truth, predicted, runs, indices),
-            "per_run_mae": metrics.per_run_mae(truth, predicted, runs),
+            "per_run_mae": per_run,
+            "run_mae_summary": metrics.run_summary(list(per_run.values())),  # primary: mean and spread of the per-run mae
+            "mae_interval_ext_block_bootstrap": metrics.block_mae_interval(truth, predicted, runs, indices),  # extension, not in the course
         }
         if name != baseline_name:
             entry["gain_over_baseline"] = report["models"][baseline_name]["mae"] - entry["mae"]  # the baseline is scored first
-            entry["gain_interval"] = metrics.block_gain_interval(truth, predicted, predictions[baseline_name], runs, indices)
+            entry["gain_interval_ext_block_bootstrap"] = metrics.block_gain_interval(truth, predicted, predictions[baseline_name], runs, indices)
         report["models"][name] = entry
+    report["run_gaps"] = run_gaps(report["models"], baseline_name)
     report["decisions"] = decision_report(test, predictions)
     return report
+
+
+def run_gaps(models, baseline_name):
+    """paired per-run gaps in mae, baseline against every model and every pair of models, each as 'first minus second'"""
+    others = [name for name in models if name != baseline_name]
+    pairs = [(baseline_name, name) for name in others] + list(itertools.combinations(others, 2))
+    gaps = {}
+    for first, second in pairs:
+        a, b = models[first]["per_run_mae"], models[second]["per_run_mae"]
+        ids = sorted(a)  # the same test runs for every model
+        gaps["{} minus {}".format(first, second)] = metrics.paired_gap([a[i] for i in ids], [b[i] for i in ids])
+    return gaps
 
 
 def decision_report(test: pd.DataFrame, predictions: Mapping[str, np.ndarray]) -> dict:

@@ -1,4 +1,4 @@
-"""Metrics: MAE, the training-mean baseline, bootstrap intervals, per-run MAE, and the small-versus-large decision scores."""
+"""Metrics: MAE, the training-mean baseline, per-run MAE with its spread and gaps (the course method), a block-bootstrap extension, and the small-versus-large decision scores."""
 from __future__ import annotations
 
 from typing import Callable
@@ -45,7 +45,7 @@ def block_bootstrap(
     confidence: float = config.CONFIDENCE_LEVEL,
     seed: int = config.SEED,
 ) -> tuple[float, float]:
-    """Moving-block bootstrap (neighbouring windows stay together because they are correlated): percentile interval of statistic(window indices)."""
+    """extension, not in the course: moving-block bootstrap percentile interval, since test windows of one run are not independent (isl 3.3.3)"""
     blocks = block_pool(replay_run, window_index, block_length)
     n_windows = len(np.asarray(replay_run))
     rng = np.random.default_rng(seed)
@@ -64,13 +64,13 @@ def block_bootstrap(
 
 
 def block_mae_interval(y_true, y_pred, replay_run, window_index, **options) -> tuple[float, float]:
-    """Moving-block bootstrap interval of the MAE."""
+    """extension, not in the course: moving-block bootstrap interval of the mae"""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     return block_bootstrap(lambda idx: mean_absolute_error(y_true[idx], y_pred[idx]), replay_run, window_index, **options)
 
 
 def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options) -> tuple[float, float]:
-    """Interval of baseline MAE minus model MAE on the same resamples; above 0 means the model beats the baseline."""
+    """extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins"""
     y_true, model_pred, baseline_pred = np.asarray(y_true), np.asarray(model_pred), np.asarray(baseline_pred)
     gain = lambda idx: mean_absolute_error(y_true[idx], baseline_pred[idx]) - mean_absolute_error(y_true[idx], model_pred[idx])
     return block_bootstrap(gain, replay_run, window_index, **options)
@@ -80,6 +80,26 @@ def per_run_mae(y_true: np.ndarray, y_pred: np.ndarray, replay_run: np.ndarray) 
     """MAE of each replay run on its own."""
     y_true, y_pred, replay_run = np.asarray(y_true), np.asarray(y_pred), np.asarray(replay_run)
     return {int(run): mean_absolute_error(y_true[replay_run == run], y_pred[replay_run == run]) for run in np.unique(replay_run)}
+
+
+def run_summary(values):
+    """mean and spread (std with n - 1) of one score over the runs, the way homework 3 question 4 reports repeated runs"""
+    values = np.asarray(values, dtype=np.float64)
+    spread = float(values.std(ddof=1)) if len(values) > 1 else float("nan")  # one run has no spread
+    return {"n_runs": int(len(values)), "mean": float(values.mean()), "std": spread}
+
+
+def paired_gap(a, b):
+    """gap a minus b over paired runs, compared with the spread inside each (homework 3 question 4); for mae a positive gap means b has the lower error"""
+    a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+    if a.shape != b.shape or a.size == 0:
+        raise ValueError("the two models need the same, non-empty set of runs")
+    gap = a - b  # the runs pair up because every model is scored on the same test runs
+    within = (run_summary(a)["std"] + run_summary(b)["std"]) / 2  # average spread of the two models across runs
+    ratio = float(gap.mean() / within) if within > 0 else float("nan")  # nan when a spread is undefined or zero
+    spread = float(gap.std(ddof=1)) if len(gap) > 1 else float("nan")
+    return {"n_runs": int(len(gap)), "mean_gap": float(gap.mean()), "std_gap": spread, "gap_over_within_std": ratio,
+            "runs_a_above_b": int((gap > 0).sum())}
 
 
 def pair_windows(frame: pd.DataFrame, pair_keys: tuple[str, ...] = ("split", "stretch", "arm", "window_index")) -> pd.DataFrame:

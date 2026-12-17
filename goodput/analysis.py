@@ -4,6 +4,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from goodput import metrics
+
 # Two-sided 95 percent critical values of Student's t by degrees of freedom (a standard table; scipy is not allowed in course code).
 T_CRITICAL_95 = {
     1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
@@ -33,23 +35,28 @@ def stretch_differences(windows: pd.DataFrame) -> pd.DataFrame:
     return per_run
 
 
-def arm_summary(differences: pd.DataFrame) -> dict:
-    """Per arm: the stretch differences, their mean and the 95 percent interval across stretches."""
+def arm_summary(differences):
+    """per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread (homework 3 q4), and a t interval"""
     summary = {}
     for arm, rows in differences.groupby("arm"):
         mean, low, high = t_interval(rows["difference"])
+        gap = metrics.paired_gap(rows["large"], rows["small"])  # large minus small, the stretches pair up
         summary[arm] = {"n_stretches": len(rows), "mean_difference": mean, "low": low, "high": high,
-                        "best_limit": "large" if mean > 0 else "small"}
+                        "best_limit": "large" if mean > 0 else "small",
+                        "small": metrics.run_summary(rows["small"]), "large": metrics.run_summary(rows["large"]),
+                        "std_difference": gap["std_gap"], "gap_over_within_std": gap["gap_over_within_std"],
+                        "stretches_large_better": gap["runs_a_above_b"]}
     return summary
 
 
-def interaction(differences: pd.DataFrame) -> dict | None:
-    """Uniform difference minus original difference on the stretches that ran in both arms; None when no stretch did."""
+def interaction(differences):
+    """uniform difference minus original difference on the stretches that ran in both arms, with its spread; None when no stretch did"""
     wide = differences.pivot_table(index=["split", "stretch"], columns="arm", values="difference").dropna()
     if wide.empty or not {"original", "uniform"} <= set(wide.columns):
         return None
     mean, low, high = t_interval(wide["uniform"] - wide["original"])
-    return {"n_stretches": len(wide), "mean": mean, "low": low, "high": high}
+    gap = metrics.paired_gap(wide["uniform"], wide["original"])  # the spread of the interaction across stretches
+    return {"n_stretches": len(wide), "mean": mean, "low": low, "high": high, "std": gap["std_gap"]}
 
 
 def flips(differences: pd.DataFrame) -> list[str]:

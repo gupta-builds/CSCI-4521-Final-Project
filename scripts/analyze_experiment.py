@@ -22,7 +22,12 @@ def main() -> None:
     for row in differences.itertuples():
         print(f"{row.split:11s} {row.stretch:>7d} {row.arm:9s} {row.small:>8.4f} {row.large:>8.4f} {row.difference:>+14.4f}")
     summary = analysis.arm_summary(differences)
-    print(f"\n{'arm':9s} {'stretches':>9s} {'mean large - small':>19s} {'95% interval':>22s} {'better limit':>13s}")
+    print("\nper arm: goodput per limit as mean and std over the stretches, then the gap against that spread (homework 3 question 4)")
+    for arm, s in summary.items():
+        print("  {:9s} small {:.4f} std {:.4f}   large {:.4f} std {:.4f}   gap {:+.4f} std of gap {:.4f}   gap / within-limit std {:+.2f}   large better in {} of {} stretches".format(
+            arm, s["small"]["mean"], s["small"]["std"], s["large"]["mean"], s["large"]["std"], s["mean_difference"], s["std_difference"],
+            s["gap_over_within_std"], s["stretches_large_better"], s["n_stretches"]))
+    print(f"\n{'arm':9s} {'stretches':>9s} {'mean large - small':>19s} {'95% t interval':>22s} {'better limit':>13s}")
     for arm, s in summary.items():
         print(f"{arm:9s} {s['n_stretches']:>9d} {s['mean_difference']:>+19.4f} {f'[{s['low']:+.4f}, {s['high']:+.4f}]':>22s} {s['best_limit']:>13s}")
     both = analysis.interaction(differences)

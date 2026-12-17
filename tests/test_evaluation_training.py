@@ -1,5 +1,7 @@
 """Tests for scoring, model fitting and the experiment analysis.
 Covers goodput/metrics.py (block bootstrap, per-run MAE, decision scores), goodput/fitting.py, goodput/evaluation.py, goodput/training.py and goodput/analysis.py."""
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -178,12 +180,32 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual((report["n_windows"], report["n_runs"]), (len(test), 4))
         self.assertAlmostEqual(report["models"]["oracle"]["mae"], 0.001)
         self.assertGreater(report["models"]["oracle"]["gain_over_baseline"], 0)
-        self.assertGreater(report["models"]["oracle"]["gain_interval"][0], 0)
+        self.assertGreater(report["models"]["oracle"]["gain_interval_ext_block_bootstrap"][0], 0)
         self.assertNotIn("gain_over_baseline", report["models"]["baseline"])
         self.assertEqual(set(report["models"]["oracle"]["per_run_mae"]), {0, 1, 2, 3})
         self.assertEqual(report["decisions"]["oracle"]["accuracy"], 1.0)
         self.assertEqual(report["decisions"]["oracle"]["mean_regret"], 0.0)
         self.assertGreater(report["decisions"]["oracle"]["n_pairs"], 0)
+
+    def test_report_carries_the_course_method_first_and_labels_the_bootstrap_as_an_extension(self):
+        test = synthetic_table("test", 3, 4)
+        truth = test["goodput"].to_numpy()
+        predictions = {"baseline": np.full(len(test), truth.mean()), "ridge": truth + 0.05, "network": truth + 0.2}
+        report = evaluation.evaluate(test, predictions)
+        for name, entry in report["models"].items():
+            runs = list(entry["per_run_mae"].values())
+            self.assertEqual(entry["run_mae_summary"], metrics.run_summary(runs))
+            self.assertEqual(entry["run_mae_summary"]["n_runs"], 4)
+            self.assertIn("mae_interval_ext_block_bootstrap", entry)
+            self.assertNotIn("mae_interval", entry)
+            self.assertEqual("gain_interval_ext_block_bootstrap" in entry, name != "baseline")
+            self.assertNotIn("gain_interval", entry)
+        self.assertEqual(set(report["run_gaps"]), {"baseline minus ridge", "baseline minus network", "ridge minus network"})
+        by_hand = metrics.paired_gap(list(report["models"]["baseline"]["per_run_mae"].values()), list(report["models"]["ridge"]["per_run_mae"].values()))
+        self.assertEqual(report["run_gaps"]["baseline minus ridge"], by_hand)
+        self.assertGreater(report["run_gaps"]["baseline minus ridge"]["mean_gap"], 0)  # ridge has the lower error
+        self.assertLess(report["run_gaps"]["ridge minus network"]["mean_gap"], 0)  # the network has the higher error
+        self.assertAlmostEqual(report["run_gaps"]["ridge minus network"]["mean_gap"], 0.05 - 0.2)
 
     def test_seed_summary_uses_sample_standard_deviation(self):
         summary = evaluation.seed_summary([1.0, 2.0, 3.0])
@@ -197,7 +219,7 @@ class TrainAndScoreTests(unittest.TestCase):
         report, table = training.train_and_score(train, validation, test, use_grid=False)
         self.assertEqual(set(report["models"]), {"baseline", "ridge", "network"})
         self.assertLess(report["models"]["ridge"]["mae"], report["models"]["baseline"]["mae"])
-        self.assertGreater(report["models"]["ridge"]["gain_interval"][0], 0)
+        self.assertGreater(report["models"]["ridge"]["gain_interval_ext_block_bootstrap"][0], 0)
         self.assertEqual(report["network"]["layer_sizes"], [len(FEATURE_NAMES), *config.HIDDEN_SIZES, 1])
         self.assertEqual(len(report["network"]["test_mae_over_seeds"]["values"]), 5)
         self.assertEqual(report["split_sizes"], {"train": len(train), "validation": len(validation), "test": len(test)})
@@ -223,6 +245,24 @@ class TrainAndScoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             results.write_json(Path(tmp) / "m.json", report)
             self.assertEqual(results.read_json(Path(tmp) / "m.json")["n_windows"], len(test))
+
+
+class TrainModelsScriptTests(unittest.TestCase):
+    def test_prints_the_course_method_first_and_counts_the_runs_where_the_second_model_wins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, seed, n_runs in (("train", 1, 8), ("validation", 2, 4), ("test", 3, 4)):
+                path = dataset.windows_path(Path(tmp), name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                synthetic_table(name, seed, n_runs).to_csv(path, index=False)
+            script = config.PROJECT_DIR / "scripts" / "train_models.py"
+            done = subprocess.run([sys.executable, str(script), "--no-grid", "--results-dir", tmp], capture_output=True, text=True, cwd=config.PROJECT_DIR)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            models = results.read_json(Path(tmp) / "models" / "metrics.json")["models"]
+            base, ridge = models["baseline"]["per_run_mae"], models["ridge"]["per_run_mae"]
+            wins = sum(ridge[run] < base[run] for run in base)  # counted from the per-run scores, not from the report's own gap
+            line = [l for l in done.stdout.splitlines() if l.strip().startswith("baseline minus ridge")][0]
+            self.assertIn("second better in {} of {} runs".format(wins, len(base)), line)
+            self.assertLess(done.stdout.index("the course method"), done.stdout.index("(extension)"))
 
 
 class AnalysisTests(unittest.TestCase):
@@ -258,6 +298,24 @@ class AnalysisTests(unittest.TestCase):
         both = analysis.interaction(differences)
         self.assertEqual(both["n_stretches"], 2)  # the test stretch ran in the original arm only
         self.assertAlmostEqual(both["mean"], ((0.5 - 1.0) + (0.0 - 2.0)) / 2)
+
+    def test_arm_summary_adds_the_spread_and_the_gap_against_it(self):
+        windows = self.frame({("train", 0, "original"): (1.0, 2.0), ("train", 1, "original"): (1.0, 3.0), ("train", 2, "original"): (1.0, 1.5)})
+        original = analysis.arm_summary(analysis.stretch_differences(windows))["original"]
+        self.assertEqual((original["small"]["mean"], original["small"]["std"]), (1.0, 0.0))
+        self.assertAlmostEqual(original["large"]["mean"], 6.5 / 3)
+        self.assertAlmostEqual(original["large"]["std"], np.sqrt(0.58333333333333))  # goodput 2, 3, 1.5
+        self.assertAlmostEqual(original["mean_difference"], 3.5 / 3)  # gaps 1, 2, 0.5
+        self.assertAlmostEqual(original["std_difference"], np.sqrt(0.58333333333333))  # the small limit is constant, so the gaps spread like the large limit
+        self.assertAlmostEqual(original["gap_over_within_std"], (3.5 / 3) / (np.sqrt(0.58333333333333) / 2))
+        self.assertEqual(original["stretches_large_better"], 3)
+        self.assertEqual((original["low"] < original["mean_difference"] < original["high"]), True)  # the t interval is still there
+
+    def test_interaction_reports_its_spread(self):
+        windows = self.frame({("train", 0, "original"): (1.0, 2.0), ("train", 1, "original"): (1.0, 3.0), ("train", 0, "uniform"): (2.0, 2.5),
+                              ("train", 1, "uniform"): (2.0, 2.0)})
+        both = analysis.interaction(analysis.stretch_differences(windows))  # uniform minus original: 0.5 - 1.0 and 0.0 - 2.0
+        self.assertAlmostEqual(both["std"], np.std([-0.5, -2.0], ddof=1))
 
     def test_flip_is_reported_when_the_better_limit_changes(self):
         windows = self.frame({("train", 0, "original"): (1.0, 2.0), ("train", 1, "original"): (1.0, 2.0),

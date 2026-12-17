@@ -56,19 +56,21 @@ def goodput_by_limit_and_arm(differences: pd.DataFrame):
 
 
 def mae_bars(report: dict):
-    """Figure 2: test MAE of each model with its block-bootstrap interval."""
+    """Figure 2: test MAE of each model, one dot per test run, whiskers from the block-bootstrap extension."""
     models = list(report["models"])
     fig, ax = plt.subplots(figsize=(6.5, 4))
     for i, name in enumerate(models):
         entry = report["models"][name]
-        low, high = entry["mae_interval"]
+        low, high = entry["mae_interval_ext_block_bootstrap"]
         ax.bar(i, entry["mae"], 0.6, color=MODEL_COLOR.get(name, "#6a4ce2"))
         ax.plot([i, i], [low, high], color=INK, linewidth=1.5)
+        runs = list(entry["per_run_mae"].values())
+        ax.scatter(np.full(len(runs), i) + np.linspace(-0.12, 0.12, len(runs)), runs, s=18, color="white", edgecolor=INK, linewidth=1, zorder=3)
         ax.text(i, high, f"{entry['mae']:.3f}", ha="center", va="bottom", fontsize=9, color=INK)
     ax.set_xticks(range(len(models)), [MODEL_LABEL.get(m, m) for m in models])
     ax.set_ylabel("Test MAE (requests per second)", color=INK)
     ax.set_title("Test error against the training-mean baseline", color=INK, loc="left", fontsize=11)
-    ax.text(0, -0.17, "Whiskers: 95% moving-block bootstrap interval over test windows. Lower is better.", transform=ax.transAxes, fontsize=8, color=MUTED)
+    ax.text(0, -0.17, "Dots: MAE of single test runs. Whiskers: 95% moving-block bootstrap interval (an extension beyond the course). Lower is better.", transform=ax.transAxes, fontsize=8, color=MUTED)
     clean_axes(ax)
     fig.tight_layout()
     return fig
