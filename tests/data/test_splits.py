@@ -38,6 +38,10 @@ class SplitSessionsTests(unittest.TestCase):
         self.assertEqual(validation & test, set())
         self.assertEqual(train | validation | test, {s.session_id for s in self.sessions})
 
+    def test_the_sessions_in_each_split_match_the_stated_sizes(self):
+        result = splits.split_sessions(self.sessions)
+        self.assertEqual(tuple(len(result[name]) for name in config.SPLIT_NAMES), (700, 150, 150))
+
     def test_same_seed_same_split(self):
         self.assertEqual(self.ids(splits.split_sessions(self.sessions)), self.ids(splits.split_sessions(self.sessions)))
 
