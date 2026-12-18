@@ -25,7 +25,7 @@ Run everything from this folder in the conda environment `csci-4521` (Python 3.1
 Without the trace, the tests, the dry run and the notebook still work (they build a small synthetic trace). The commands marked "trace" need the real file.
 
 ```
-python -m unittest discover -s tests     # about 80 s; tests that need the trace or tabpfn skip with a message
+python -m unittest discover -s tests     # about 90 s; tests that need the trace skip with a message when data/raw/ is empty
 python tests/support/dry_run.py                  # every script against a stub server, about 3 minutes, writes results/dry_run
 python scripts/check_data.py             # trace: counts next to the expected counts
 python scripts/window_check.py           # trace: 30 s against 60 s windows, from the schedule alone
@@ -61,47 +61,22 @@ Steps 12 to 15 need no GPU and no server. After step 13, set `USE_REAL = True` i
 
 | Path | What it is |
 |---|---|
-| `README.md` | this file: setup, run order, folder map, limitations |
-| `HANDOFF.md` | for Myan: window ids, token counts, splits, the files in `handoff/`, who does what, Colab start |
+| `README.md`, `HANDOFF.md` | this file; the note for Myan (window ids, token counts, splits, the files in `handoff/`, who does what, Colab start) |
 | `final_project.ipynb` | the pipeline step by step on dry-run data; one switch for real results |
 | `config.py` | every number, each with its reason |
 | `requirements.txt` | `httpx`, then `tabpfn` (extra credit only) |
 | `.gitignore`, `.gitattributes` | keeps `data/` and `results/` out; LF line endings |
-| `data/` | the trace (not in the repository) |
-| `results/` | run logs, window tables, models, figures (not in the repository, see below) |
+| `data/`, `results/` | the trace; run logs, window tables, models, figures (neither is in the repository) |
 | `handoff/` | six CSV files: request schedules, split table and a sample, for the GPU benchmark |
-| `goodput/traces.py` | load TraceLab, keep the early part of each session that fits the context window |
-| `goodput/splits.py` | 70/15/15 split by session, seeded |
-| `goodput/runs.py` | gap caps, stretches, the original and uniform arms, index of dispersion |
-| `goodput/prompts.py` | token-id prompts that reproduce the recorded prefix reuse |
-| `goodput/replay.py` | open-loop replay client: sends each request at its scheduled time and logs latencies |
-| `goodput/serving.py` | server record and /metrics, replay with metrics, the smoke test |
-| `goodput/capacity.py` | KV cache arithmetic for a GPU, suggested pilot rungs |
-| `goodput/pilot.py` | pilot summaries, the default rule for the operating point, the table |
-| `goodput/plan.py` | the manifest of runs, tiers, time estimates |
-| `goodput/window_choice.py` | scheduled requests per window, used to choose the window length |
-| `goodput/results.py` | paths and file readers and writers under `results/` |
-| `goodput/windows.py` | windows: 14 features, goodput labels, latency targets, scaling |
-| `goodput/dataset.py` | window tables on disk |
-| `goodput/ridge.py` | ridge in NumPy: closed form, and gradient descent as a check |
-| `goodput/mlp.py` | feed-forward network (`nn.Linear`, `F.relu`, `Dataset`, `DataLoader`, Adam, early stopping with `torch.save`) |
-| `goodput/fitting.py` | ridge penalty choice, network grid, five seeds |
-| `goodput/metrics.py` | MAE, baseline, per-run MAE and gaps, block bootstrap (extension), decision scores |
-| `goodput/evaluation.py` | the test report |
-| `goodput/training.py` | trains and scores every model |
-| `goodput/analysis.py` | large minus small limit under each arm, per stretch |
-| `goodput/figures.py` | the seven figures |
-| `extra_credit/tabpfn_model.py` | zero-shot TabPFN, the only place a pre-trained model is allowed |
-| `scripts/check_data.py`, `window_check.py`, `export_requests.py` | trace checks and the `handoff/` export (no GPU) |
-| `scripts/plan_capacity.py`, `serve_vllm.sh`, `smoke_vllm.py` | GPU runbook steps 1 to 3 |
-| `scripts/run_pilot.py`, `pick_operating_point.py`, `freeze_targets.py` | GPU runbook steps 4 to 7 |
-| `scripts/make_manifest.py`, `run_benchmark.py` | GPU runbook steps 8 to 11 |
-| `scripts/build_windows.py`, `train_models.py`, `analyze_experiment.py`, `make_figures.py` | runbook steps 12 to 15 (no GPU) |
-| `tests/<area>/test_*.py` | unit tests, grouped by purpose: `data`, `schedule`, `serving`, `models`, `reporting`, `scripts` |
-| `tests/support/helpers.py`, `stub_vllm.py` | synthetic sessions, trace records and window tables; a stub server that streams like vLLM |
-| `tests/support/dry_run.py` | the whole pipeline against the stub and a synthetic trace |
+| `goodput/data/` | `traces` (load TraceLab, keep the early part of each session that fits the context window), `splits` (70/15/15 by session, seeded), `prompts` (token-id prompts that reproduce the recorded prefix reuse) |
+| `goodput/schedule/` | `runs` (gap caps, stretches, the original and uniform arms, index of dispersion), `plan` (manifest of runs, tiers, time estimates), `replay` (open-loop client: sends each request at its scheduled time, logs latencies), `window_choice`, `windows` (14 features, goodput labels, latency targets, scaling), `results` (paths and file readers and writers under `results/`) |
+| `goodput/serving/` | `serving` (server record, /metrics, smoke test), `capacity` (KV cache arithmetic, suggested rungs), `pilot` (summaries, the rule for the operating point) |
+| `goodput/models/` | `dataset` (window tables on disk), `ridge` (NumPy: closed form, gradient descent as a check), `mlp` (`nn.Linear`, `F.relu`, `Dataset`, `DataLoader`, Adam, early stopping with `torch.save`), `fitting`, `metrics`, `evaluation`, `training`, and `tabpfn_model` (extra credit, the only pre-trained model) |
+| `goodput/reporting/` | `analysis` (large minus small limit under each arm, per stretch), `figures` (the seven figures) |
+| `scripts/` | `check_data`, `window_check`, `export_requests` (trace checks and the `handoff/` export); `plan_capacity`, `serve_vllm.sh`, `smoke_vllm`, `run_pilot`, `pick_operating_point`, `freeze_targets`, `make_manifest`, `run_benchmark` (GPU runbook steps 1 to 11); `build_windows`, `train_models`, `analyze_experiment`, `make_figures` (steps 12 to 15) |
+| `tests/` | unit tests grouped as `data`, `schedule`, `serving`, `models`, `reporting` and `scripts`; `support/` holds the synthetic fixtures, the stub server and `dry_run.py` |
 
-Code under `goodput/` and `scripts/` imports only the standard library, NumPy, pandas, matplotlib, PyTorch and httpx; `tests/scripts/test_imports.py` checks this.
+Code under `goodput/` and `scripts/` imports only the standard library, NumPy, pandas, matplotlib, PyTorch and httpx, except `goodput/models/tabpfn_model.py`; `tests/scripts/test_imports.py` checks this.
 
 `results/` layout: `server_<limit>.json`, `pilot/`, `operating_point.json`, `targets.json`, `manifest.csv`, `plan.json`, `runs/<run_id>/{logs.csv,meta.json}`, `windows/{train,validation,test}.csv`, `models/{metrics.json,test_predictions.csv}`, `checkpoints/` (temporary best weights of a training run), `analysis.json`, `figures/`. In `metrics.json`, `run_mae_summary` and `run_gaps` hold the per-run comparison; keys ending in `_ext_block_bootstrap` hold the extension intervals.
 
