@@ -1,4 +1,4 @@
-# Does evenly spacing session starts change the best token limit?
+# Does Request Timing Change the Best GPU Batching Setting?
 
 CSCI 4521 (Applied Machine Learning, University of Minnesota) final project. Authors: Anant Gupta and Myan.
 
