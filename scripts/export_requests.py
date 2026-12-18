@@ -15,7 +15,7 @@ from goodput.schedule import plan, replay, runs
 ASKED = ["session_id", "request_id", "real_s", "smooth_s", "input_tokens", "output_tokens"]  # the columns the partner asked for, in order
 COLUMNS = ASKED + ["prefix_tokens", "new_tokens", "provider", "split", "run_id", "window_real", "window_smooth"]
 SPLIT_LABELS = ("pilot",) + config.SPLIT_NAMES  # the pilot block is carved out of train
-SAMPLE_ROWS = 300  # about this many rows go to sample_requests.csv
+SAMPLE_ROWS = 300  # about this many rows go to the small sample table
 OUT_DIR = config.PROJECT_DIR / "handoff"
 RUN_END = config.TARGET_WINDOWS_PER_RUN * config.WINDOW_SECONDS  # a send at or past this time lands in window 44 or later
 TIME_DECIMALS = 3  # send times are written in whole milliseconds

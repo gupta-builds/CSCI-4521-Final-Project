@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the vLLM server for one token limit and record how it was started.
-# Usage: scripts/serve_vllm.sh small|large      (DRY_RUN=1 prints the command and writes the record without starting vLLM)
+# Takes one argument, small or large. With DRY_RUN=1 it prints the command and writes the record without starting vLLM.
 # vLLM runs on Linux; on Windows use WSL 2 (vLLM docs: "vLLM does not support Windows natively").
 set -euo pipefail
 
@@ -12,7 +12,7 @@ fi
 
 project="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$project"
-setting() { python -c "import config; print($1)"; }  # every number lives in config.py
+setting() { python -c "import config; print($1)"; }  # every number lives in the project settings module
 
 model="$(setting 'config.MODEL_NAME')"
 context="$(setting 'config.CONTEXT_WINDOW')"

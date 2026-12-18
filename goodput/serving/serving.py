@@ -16,7 +16,7 @@ from goodput.schedule.results import read_json
 
 
 def latest_server_record(results_dir: Path) -> dict | None:
-    """The most recently written server_<limit>.json, or None when no server was started."""
+    """The most recently written server record in the results folder, or None when no server was started."""
     files = sorted(results_dir.glob("server_*.json"), key=lambda p: p.stat().st_mtime)
     return read_json(files[-1]) if files else None
 
