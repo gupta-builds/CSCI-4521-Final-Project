@@ -1,6 +1,5 @@
 """How much KV cache a GPU holds and how many sessions are in flight at each pilot rung."""
 
-
 import numpy as np
 
 import config

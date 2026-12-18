@@ -1,6 +1,5 @@
 """Check a window length against the schedule alone: how many requests are scheduled in each window of the start span."""
 
-
 import numpy as np
 
 import config

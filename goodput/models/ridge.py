@@ -1,6 +1,5 @@
 """Ridge regression in NumPy: the closed form (the default) and, as a check, gradient descent."""
 
-
 import numpy as np
 
 import config

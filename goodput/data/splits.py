@@ -1,6 +1,5 @@
 """Split sessions into train, validation and test sets, 70/15/15 by session, seeded."""
 
-
 import numpy as np
 
 import config

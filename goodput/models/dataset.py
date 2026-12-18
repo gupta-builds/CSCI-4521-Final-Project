@@ -1,6 +1,5 @@
 """Window tables on disk: one CSV per split, with the run labels needed for pairing and for the bootstrap."""
 
-
 import numpy as np
 import pandas as pd
 

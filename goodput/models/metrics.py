@@ -1,6 +1,5 @@
 """Metrics: MAE, the training-mean baseline, per-run MAE with its spread and gaps (the course method), a block-bootstrap extension, and the small-versus-large decision scores."""
 
-
 import numpy as np
 
 import config

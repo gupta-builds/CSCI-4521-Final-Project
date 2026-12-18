@@ -1,15 +1,11 @@
 """Train the baseline, ridge and network on the train and validation window tables and score them on the test table."""
 
-from typing import Callable
-
 import numpy as np
 
 import config
 from goodput.models import evaluation, fitting, metrics
 from goodput.models.dataset import features_of, goodput_of
 from goodput.schedule.windows import FEATURE_NAMES
-
-OptionalModel = Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]  # (train features, train goodput, test features) -> test predictions
 
 
 def train_and_score(
