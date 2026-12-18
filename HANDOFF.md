@@ -1,6 +1,6 @@
 # Handoff for the GPU benchmark
 
-This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. **Nothing has run on a real vLLM server yet.** The replay client has only been tested against a stub server. Setup, the run order and the folder map are in `README.md`; this note does not repeat them.
+This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. **No GPU results have reached this repository yet; the benchmark is being run on Colab.** The replay client has only been tested against a stub server, never against real vLLM. Setup, the run order and the folder map are in `README.md`; this note does not repeat them.
 
 ## 1. Windows
 
@@ -75,8 +75,8 @@ python scripts/smoke_vllm.py
 
 The README has the rest of the runbook (pilot, operating point, targets, manifest, benchmark).
 
-- `requirements.txt` lists `httpx` and, as its last line, `tabpfn` (extra credit; it pulls in huggingface_hub, pydantic, lightgbm, skrub and more, so delete that line for a lighter install on Colab). numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment (on Colab they are normally preinstalled), and vLLM is not listed at all. Install what is missing. Nothing in this repo has been run on Colab.
+- `requirements.txt` lists `httpx` and, as its last line, `tabpfn` (extra credit; it pulls in huggingface_hub, pydantic, lightgbm, skrub and more, so delete that line for a lighter install on Colab). numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment (on Colab they are normally preinstalled), and vLLM is not listed at all. Install what is missing. The code was written and tested away from Colab, and no Colab output has reached this repository.
 - The server must keep running while the client runs, so on Colab start it in the background (for example `nohup bash scripts/serve_vllm.sh small > server.log 2>&1 &`) or in a second terminal. This is a suggestion and has not been tried.
 - Some tests need the real trace and skip with a message when `data/raw/` is empty. The real TabPFN test runs once `tabpfn` is installed (it is in `requirements.txt`) and downloads its weights on first use.
 - **`scripts/serve_vllm.sh` passes `--dtype bfloat16`.** Some Colab GPUs (for example a T4) may not support that. If vLLM refuses to start, change the flag in the script. Note that `config.WEIGHTS_GB` and the capacity arithmetic assume bf16 weights.
-- Nothing has run on a real server yet. No latency or goodput number exists. The smoke test (`scripts/smoke_vllm.py`) is the first real check.
+- No GPU results have reached this repository yet, so no latency or goodput number exists here. The benchmark is being run on Colab. The smoke test (`scripts/smoke_vllm.py`) is the first real check against a real server.
