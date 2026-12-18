@@ -37,7 +37,7 @@ The dry run skips finished steps. To run it again from scratch, pass a new folde
 
 ## Run order, with a GPU
 
-Every script takes `--results-dir` (default `results/`). A pilot rung is the number of sessions replayed in a 10-minute pilot run; a benchmark stretch has `rung x 1200 / 600` sessions, which keeps the start rate of the pilot rung.
+Every script from step 4 on takes `--results-dir` (default `results/`), and `serve_vllm.sh` reads the `RESULTS_DIR` environment variable. A pilot rung is the number of sessions replayed in a 10-minute pilot run; a benchmark stretch has `rung x 1200 / 600` sessions, which keeps the start rate of the pilot rung.
 
 1. `python scripts/plan_capacity.py --vram-gb <GiB>`: KV cache size, sessions that fit, and a `suggested rungs:` line. Pass the same `--rungs` to steps 4, 5, 6 and 8, and leave `--pilot-size` at its default.
 2. `bash scripts/serve_vllm.sh small` in its own terminal. It writes `results/server_small.json`, then starts `vllm serve` with `--max-model-len 32768`, prefix caching, `--max-num-batched-tokens 2048` and a fixed seed.
