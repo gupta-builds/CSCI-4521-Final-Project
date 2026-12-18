@@ -1,7 +1,6 @@
 """Synthetic sessions, trace records and window tables shared by the tests."""
 import gzip
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -12,8 +11,8 @@ from goodput.schedule.windows import FEATURE_NAMES
 from goodput.data.traces import Session
 
 
-def make_session(session_id: str, start: float, offsets, input_tokens=None, output_tokens=None,
-                 prefix_tokens=None, provider="claude", user="u1") -> Session:
+def make_session(session_id, start, offsets, input_tokens=None, output_tokens=None,
+                 prefix_tokens=None, provider="claude", user="u1"):
     """Build a Session from its start time and call offsets; token counts default to small constants."""
     offsets = np.asarray(offsets, dtype=np.float64)
     n = len(offsets)
@@ -26,7 +25,7 @@ def make_session(session_id: str, start: float, offsets, input_tokens=None, outp
     )
 
 
-def random_sessions(n: int, seed: int = 0, epoch: float = 1.7e9, max_input: int = 5000) -> list[Session]:
+def random_sessions(n, seed=0, epoch=1.7e9, max_input=5000):
     """Return n sessions with clustered random starts and random within-session gaps; later calls reuse part of the earlier prompt."""
     rng = np.random.default_rng(seed)
     starts = epoch + np.sort(rng.exponential(scale=500.0, size=n).cumsum() * (rng.random(n) < 0.7) + rng.random(n) * 100)
@@ -55,7 +54,7 @@ def make_record(session_id, round_index, first_input_time, input_tokens=100, out
     }
 
 
-def write_trace(directory: Path, records) -> Path:
+def write_trace(directory, records):
     """Write records as a gzipped JSONL file and return its path."""
     path = directory / "trace.jsonl.gz"
     with gzip.open(path, "wt", encoding="utf-8") as handle:

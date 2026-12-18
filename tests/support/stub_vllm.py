@@ -107,7 +107,7 @@ class StubVLLM:
         self.server.daemon_threads = True
 
     @property
-    def url(self) -> str:
+    def url(self):
         return f"http://127.0.0.1:{self.server.server_address[1]}"
 
     def __enter__(self):

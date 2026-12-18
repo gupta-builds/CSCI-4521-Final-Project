@@ -10,7 +10,7 @@ from goodput.data import prompts
 from support.helpers import make_session
 
 
-def shared_leading_tokens(a: np.ndarray, b: np.ndarray) -> int:
+def shared_leading_tokens(a, b):
     """How many ids at the start of both prompts are equal."""
     n = min(len(a), len(b))
     differs = np.flatnonzero(a[:n] != b[:n])

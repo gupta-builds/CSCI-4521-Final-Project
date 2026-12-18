@@ -21,12 +21,12 @@ from support.stub_vllm import StubVLLM
 SCRIPTS = config.PROJECT_DIR / "scripts"
 
 
-def iso(epoch: float) -> str:
+def iso(epoch):
     """TraceLab-style timestamp."""
     return datetime.fromtimestamp(epoch, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
-def write_synthetic_trace(path: Path, n_sessions: int, seed: int = 0) -> None:
+def write_synthetic_trace(path, n_sessions, seed=0):
     """A small gzipped JSONL trace in the TraceLab shape: bursty session starts, a few calls each, prefixes that grow."""
     rng = np.random.default_rng(seed)
     gaps = rng.exponential(20.0, n_sessions) * (rng.random(n_sessions) < 0.3) + rng.exponential(2000.0, n_sessions) * (rng.random(n_sessions) < 0.1)
@@ -46,12 +46,12 @@ def write_synthetic_trace(path: Path, n_sessions: int, seed: int = 0) -> None:
                 previous_input, tokens, send = tokens, tokens + int(rng.integers(50, 400)), send + float(rng.uniform(0.5, 8.0))
 
 
-def write_server_record(results_dir: Path, limit: str) -> None:
+def write_server_record(results_dir, limit):
     """The record the server launcher would write when it starts the server for this limit."""
     results.write_json(results_dir / f"server_{limit}.json", {"limit": limit, "max_num_batched_tokens": config.TOKEN_LIMITS[limit], "dry_run": True})
 
 
-def run(label: str, script: str, *args: str) -> None:
+def run(label, script, *args):
     """Run one script, show its output, and stop the dry run if it fails."""
     print(f"\n=== {label}\n$ python scripts/{script} {' '.join(args)}", flush=True)
     done = subprocess.run([sys.executable, str(SCRIPTS / script), *args], text=True, cwd=config.PROJECT_DIR)
@@ -59,7 +59,7 @@ def run(label: str, script: str, *args: str) -> None:
         sys.exit(f"dry run failed at: {label} (exit code {done.returncode})")
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR / "dry_run")
     parser.add_argument("--sessions", type=int, default=700)
