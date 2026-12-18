@@ -1,6 +1,6 @@
 # Handoff for the GPU benchmark
 
-This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. **Nothing has run on a real vLLM server yet.** The replay client has only been tested against a stub server.
+This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. It answers four questions: what a window is, how token counts are made, how the sessions are split, and who writes which code. Everything here comes from the code in this repo or from a check run on the real trace. **Nothing has run on a real vLLM server yet.** The replay client has only been tested against a stub server. Setup, the run order and the folder map are in `README.md`; this note does not repeat them.
 
 ## 1. Windows
 
