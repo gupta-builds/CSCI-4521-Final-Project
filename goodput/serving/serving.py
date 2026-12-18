@@ -107,6 +107,7 @@ async def replay_with_metrics(
         after = await scrape_metrics(client, base_url)
     return logs, summarize_metrics(before, after, kv_samples)
 
+
 class Check(NamedTuple):
     """One line of the smoke report."""
     name: str
