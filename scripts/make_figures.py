@@ -1,4 +1,4 @@
-"""Draw the seven figures from the saved results into results/figures."""
+"""Draw the seven figures from the saved results as PNG and PDF files in the figures folder of the results folder."""
 import argparse
 import math
 import sys
@@ -56,7 +56,7 @@ def main() -> None:
         network = report["network"]
         drawn["2_test_mae"] = figures.mae_bars(report)
         drawn["3_predicted_vs_measured"] = figures.predicted_vs_measured(predictions)
-        drawn["4_network"] = figures.network_diagram(network["layer_sizes"])
+        drawn["4_network"] = figures.network_diagram(network["layer_sizes"], input_names=report.get("feature_names"))
         drawn["5_loss_by_epoch"] = figures.loss_by_epoch(network["train_loss"], network["validation_loss"], network["best_epoch"])
     else:
         print("figures 2 to 5 skipped: no trained models (run train_models.py)")
@@ -66,11 +66,16 @@ def main() -> None:
     else:
         print("figure 6 skipped: no pilot summaries")
     drawn["7_schedule_by_arm"] = schedule_figure(args.trace, args.results_dir)
+    stub = figures.stub_run(args.results_dir)
+    if stub:
+        print("the server record says this was a dry run: every figure carries a note that it is not a result")
     for name, figure in drawn.items():
         if figure is None:
             continue
-        figure.savefig(out / f"{name}.png", dpi=200)
-        print(f"wrote {out / f'{name}.png'}")
+        if stub:
+            figures.mark_stub(figure)
+        for path in figures.save_figure(figure, out, name):
+            print(f"wrote {path}")
 
 
 if __name__ == "__main__":
