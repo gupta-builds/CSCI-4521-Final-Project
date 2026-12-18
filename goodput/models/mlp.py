@@ -52,8 +52,8 @@ class WindowData(Dataset):
 
     def __init__(self, x, y):
         """keep the inputs and targets as tensors"""
-        self.x = torch.from_numpy(np.asarray(x, dtype=np.float32))
-        self.y = torch.from_numpy(np.asarray(y, dtype=np.float32))
+        self.x = _to_tensor(x)
+        self.y = _to_tensor(y)
 
     def __len__(self):
         """number of windows"""

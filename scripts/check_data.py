@@ -49,16 +49,6 @@ EXPECTED = [
 ]
 
 
-def build_pool(by_session: dict, truncate: bool) -> list:
-    """Sessions of the pool under one rule (truncate or drop)."""
-    pool = []
-    for session_id, rounds in by_session.items():
-        kept = traces.keep_replayable_calls(rounds, config.CONTEXT_WINDOW, truncate)
-        if kept:
-            pool.append(traces.build_session(session_id, kept))
-    return pool
-
-
 def round_zero_prefix_share(by_session: dict, provider: str) -> float:
     """Share of a provider's sessions whose round 0 has prefix_tokens > 0."""
     firsts = [min(rs, key=lambda r: r.round_index) for rs in by_session.values() if rs[0].provider == provider]
@@ -70,7 +60,7 @@ def measure(path: Path) -> dict:
     rounds = list(traces.read_rounds(path))
     by_session = traces.group_by_session(iter(rounds))
     calls_per_session = np.array([len(rs) for rs in by_session.values()])
-    old_pool, pool = build_pool(by_session, truncate=False), build_pool(by_session, truncate=True)
+    old_pool, pool = (traces.load_sessions(path, config.CONTEXT_WINDOW, truncate=truncate) for truncate in (False, True))
     provider_counts = Counter(rs[0].provider for rs in by_session.values())
     gaps = np.concatenate([np.diff(s.offsets) for s in old_pool]) if old_pool else np.zeros(0)
     pool_calls = np.array([s.n_calls for s in pool])

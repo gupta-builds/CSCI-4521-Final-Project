@@ -5,6 +5,7 @@ from typing import Sequence
 
 import numpy as np
 
+import config
 from goodput.models.metrics import mean_absolute_error
 from goodput.schedule.windows import Standardizer
 
@@ -65,7 +66,7 @@ def select_penalty(
     train_targets: np.ndarray,
     validation_features: np.ndarray,
     validation_targets: np.ndarray,
-    penalties: Sequence[float] = tuple(10.0 ** k for k in range(-3, 4)),
+    penalties: Sequence[float] = config.RIDGE_PENALTIES,
 ) -> tuple[RidgeRegression, float]:
     """Fit one model per penalty on training windows and keep the one with the lowest validation MAE."""
     best_model, best_error = None, np.inf
