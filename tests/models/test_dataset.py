@@ -20,12 +20,6 @@ def log(session, send, finish, ttft=0.1, itl=0.01, n_in=100, n_out=10, ok=True):
     return RequestLog(session, send, n_in, n_in // 2, n_out, send, ttft if ok else NAN, itl if ok else NAN, finish, ok)
 
 
-def row(limit, rung, failed=0.0, p90=10.0, hit=None, kv=None):
-    """A pilot summary row with the fields the rule reads."""
-    return {"limit": limit, "rung": rung, "requests": 100, "failed_fraction": failed, "first_token_p50": 1.0, "first_token_p90": p90,
-            "inter_token_p50": 0.01, "inter_token_p90": 0.02, "throughput": 1.0, "prefix_hit_rate": hit, "kv_usage_max": kv}
-
-
 class DatasetTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

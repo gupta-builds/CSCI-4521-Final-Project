@@ -6,23 +6,8 @@ from pathlib import Path
 import numpy as np
 
 import config
-from goodput.schedule import plan
-from goodput.schedule.replay import RequestLog
+from goodput.schedule import plan, runs
 from support.helpers import random_sessions
-
-
-NAN = float("nan")
-
-
-def log(session, send, finish, ttft=0.1, itl=0.01, n_in=100, n_out=10, ok=True):
-    """A RequestLog with schedule fields equal to the send time."""
-    return RequestLog(session, send, n_in, n_in // 2, n_out, send, ttft if ok else NAN, itl if ok else NAN, finish, ok)
-
-
-def row(limit, rung, failed=0.0, p90=10.0, hit=None, kv=None):
-    """A pilot summary row with the fields the rule reads."""
-    return {"limit": limit, "rung": rung, "requests": 100, "failed_fraction": failed, "first_token_p50": 1.0, "first_token_p90": p90,
-            "inter_token_p50": 0.01, "inter_token_p90": 0.02, "throughput": 1.0, "prefix_hit_rate": hit, "kv_usage_max": kv}
 
 
 class ManifestTests(unittest.TestCase):
@@ -94,6 +79,13 @@ class StretchPlanTests(unittest.TestCase):
         pilot_spec = next(s for s in plan.build_manifest(30, rungs=(10, 20)) if s.run_id == "pilot-small-n10")
         used = plan.spec_sessions(pilot_spec, self.stretches)
         self.assertEqual({s.session_id for s in used}, {s.session_id for s in self.stretches["pilot"][:10]})
+
+    def test_dispersions_follow_the_train_and_validation_stretches(self):
+        original, uniform = plan.stretch_dispersions(self.stretches, 600.0, bin_seconds=30.0)
+        arms = [runs.make_arms(block, 600.0) for block in self.stretches["train"] + self.stretches["validation"]]
+        self.assertEqual(original, [runs.start_dispersion(a["original"], 30.0) for a in arms])
+        self.assertEqual(uniform, [runs.start_dispersion(a["uniform"], 30.0) for a in arms])
+        self.assertTrue(all(o > u for o, u in zip(original, uniform)))  # the original arm is clumpier in every stretch
 
     def test_too_large_n_names_the_largest_that_fits(self):
         available = plan.split_available(self.sessions, pilot_size=40)
