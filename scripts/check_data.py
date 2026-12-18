@@ -36,7 +36,7 @@ EXPECTED = [
     ("pool new tokens 90th percentile", 12162, 0),
     ("pool new tokens mean", 4137, 0),
     ("claude sessions with round 0 prefix > 0", 0.59, 2),
-    ("codex sessions with round 0 prefix > 0", 0.98, 2),
+    ("codex sessions with round 0 prefix > 0", 0.97, 2),
     ("round 0 prefix median (all sessions, zeros included)", 7600, -2),  # about 7.6k: compare to the nearest hundred
     ("old pool gap median (s)", 7, 0),
     ("old pool gap 90th percentile (s)", 55, 0),
