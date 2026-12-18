@@ -92,7 +92,7 @@ class ReplayAgainstStubTests(unittest.TestCase):
         schedule = [request("a", 0.0), request("b", 0.3), request("c", 0.6)]
         with StubVLLM(first_token_delay=1.5, inter_token_delay=0.0) as stub:  # every reply takes longer than all the gaps put together
             logs = replay.replay(schedule, stub.url, "m")
-        self.assertEqual([l.session_id for l in logs], ["a", "b", "c"])
+        self.assertEqual([entry.session_id for entry in logs], ["a", "b", "c"])
         for log, wanted in zip(logs, (0.0, 0.3, 0.6)):
             self.assertGreaterEqual(log.send_time, wanted - 0.05)  # never sent early
             self.assertLess(log.send_time, wanted + 0.5)  # and at most half a second late on a loaded machine
@@ -111,7 +111,7 @@ class ReplayAgainstStubTests(unittest.TestCase):
         schedule = [request("good", 0.0), request("bad", 0.05, n_in=77), request("good2", 0.1)]
         with StubVLLM(fail_if=lambda p: len(p["prompt"]) == 77) as stub:
             logs = replay.replay(schedule, stub.url, "m")
-        self.assertEqual([l.ok for l in logs], [True, False, True])
+        self.assertEqual([log.ok for log in logs], [True, False, True])
         self.assertTrue(math.isnan(logs[1].first_token_latency) and math.isnan(logs[1].mean_inter_token_latency))
 
     def test_unreachable_server_logs_failures(self):
@@ -143,14 +143,14 @@ class ReplayAgainstStubTests(unittest.TestCase):
         schedule = [request(f"s{i}", 0.0, n_out=3) for i in range(40)]
         with StubVLLM(first_token_delay=0.05, inter_token_delay=0.01) as stub:
             logs = replay.replay(schedule, stub.url, "m")
-        self.assertTrue(all(l.ok for l in logs))
+        self.assertTrue(all(log.ok for log in logs))
         self.assertEqual(len(stub.received), 40)
 
     def test_prompts_sent_reproduce_the_recorded_prefix_reuse(self):
         session = make_session("a", 0.0, [0.0, 0.05], input_tokens=[200, 260], prefix_tokens=[120, 200], provider="claude")
         with StubVLLM(first_token_delay=0.0, inter_token_delay=0.0) as stub:
             logs = replay.replay(replay.build_schedule([session]), stub.url, "m")
-        self.assertTrue(all(l.ok for l in logs))
+        self.assertTrue(all(log.ok for log in logs))
         first, second = [payload["prompt"] for _, payload in sorted(stub.received, key=lambda item: item[0])]
         self.assertEqual((len(first), len(second)), (200, 260))
         self.assertEqual(first[:200], second[:200])  # the second call reuses the whole first prompt
@@ -171,8 +171,8 @@ class ReplayAgainstStubTests(unittest.TestCase):
         with StubVLLM(first_token_delay=0.02, inter_token_delay=0.005) as stub:
             logs = replay.replay(replay.build_schedule(sessions), stub.url, "m")
         self.assertEqual(len(logs), 3)
-        self.assertTrue(all(l.ok for l in logs))
-        self.assertTrue(np.all(np.diff([l.scheduled_time for l in logs]) >= 0))
+        self.assertTrue(all(log.ok for log in logs))
+        self.assertTrue(np.all(np.diff([log.scheduled_time for log in logs]) >= 0))
 
 
 if __name__ == "__main__":

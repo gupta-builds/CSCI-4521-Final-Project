@@ -24,7 +24,7 @@ def main() -> None:
     targets = latency_targets(logs, config.TARGET_PERCENTILE)
     results.write_json(target_path, {
         "first_token": targets.first_token, "inter_token": targets.inter_token, "percentile": config.TARGET_PERCENTILE,
-        "rung": rung, "limit": config.TARGET_PILOT_LIMIT, "arm": config.TARGET_PILOT_ARM, "completed_requests": sum(l.ok for l in logs),
+        "rung": rung, "limit": config.TARGET_PILOT_LIMIT, "arm": config.TARGET_PILOT_ARM, "completed_requests": sum(log.ok for log in logs),
     })
     print(f"first-token target {targets.first_token:.3f} s, inter-token target {targets.inter_token:.4f} s "
           f"(P{config.TARGET_PERCENTILE:.0f} of the {config.TARGET_PILOT_LIMIT}-limit, {config.TARGET_PILOT_ARM}-arm pilot at rung {rung}); written to {target_path}")

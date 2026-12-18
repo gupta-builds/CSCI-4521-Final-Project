@@ -31,7 +31,7 @@ class ArchitectureTests(unittest.TestCase):
         kinds = {type(m) for m in model.modules()}
         self.assertEqual(kinds, {mlp.FeedForward, nn.ModuleList, nn.Linear})
         linears = [m for m in model.modules() if isinstance(m, nn.Linear)]
-        self.assertEqual([(l.in_features, l.out_features) for l in linears], [(10, 16), (16, 8), (8, 1)])
+        self.assertEqual([(layer.in_features, layer.out_features) for layer in linears], [(10, 16), (16, 8), (8, 1)])
 
     def test_forward_matches_numpy_reference(self):
         model = mlp.FeedForward(5, (7, 3))

@@ -89,7 +89,9 @@ class BlockBootstrapTests(unittest.TestCase):
     def test_resamples_have_the_original_size_and_are_reproducible(self):
         runs, order = np.repeat([0, 1, 2], 12), np.tile(np.arange(12), 3)
         sizes = []
-        statistic = lambda idx: sizes.append(len(idx)) or float(len(idx))
+        def statistic(idx):
+            sizes.append(len(idx))
+            return float(len(idx))
         first = metrics.block_bootstrap(statistic, runs, order, n_resamples=50)
         self.assertEqual(set(sizes), {36})
         self.assertEqual(first, metrics.block_bootstrap(statistic, runs, order, n_resamples=50))

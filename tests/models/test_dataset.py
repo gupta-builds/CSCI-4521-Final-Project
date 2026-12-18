@@ -76,7 +76,7 @@ class DatasetTests(unittest.TestCase):
         logs = [log("A", 1.0, 3.0), log("B", 2.0, 4.0, ok=False)]
         results.save_logs(self.dir / "x.csv", logs)
         back = results.load_logs(self.dir / "x.csv")
-        self.assertEqual([l.ok for l in back], [True, False])
+        self.assertEqual([entry.ok for entry in back], [True, False])
         self.assertTrue(np.isnan(back[1].first_token_latency))
         self.assertEqual((back[0].session_id, back[0].input_tokens, back[0].finish_time), ("A", 100, 3.0))
 

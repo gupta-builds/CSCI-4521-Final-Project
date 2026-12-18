@@ -98,7 +98,7 @@ class ScriptTests(unittest.TestCase):
         self.assertIn(f"{len(finished)} of {len(benchmark)} benchmark runs are finished", done.stdout)
         unfinished = next(s.run_id for s in benchmark if s not in finished)
         self.assertIn(unfinished, done.stdout)
-        line = next(l for l in done.stdout.splitlines() if l.startswith("validation"))
+        line = next(text_line for text_line in done.stdout.splitlines() if text_line.startswith("validation"))
         self.assertTrue(line.endswith("no windows: no usable run in this split has a full window, no file written"), line)
         self.assertFalse(dataset.windows_path(self.root, "validation").exists())
 

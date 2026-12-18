@@ -109,7 +109,7 @@ class ReplayWithMetricsTests(unittest.TestCase):
     def test_reads_cache_and_kv_metrics_during_a_run(self):
         with StubVLLM(first_token_delay=0.2, inter_token_delay=0.0, kv_usage=0.6) as stub:
             logs, metrics = asyncio.run(serving.replay_with_metrics(self.schedule(), stub.url, "m", poll_seconds=0.05))
-        self.assertTrue(all(l.ok for l in logs))
+        self.assertTrue(all(log.ok for log in logs))
         self.assertEqual(metrics["kv_usage_max"], 0.6)
         self.assertEqual(metrics["prefix_hit_rate"], 0.0)  # track_cache is off in this stub, so the hits counter stays at 0
         self.assertEqual(stub.prefix_queries, 150)
@@ -117,7 +117,7 @@ class ReplayWithMetricsTests(unittest.TestCase):
     def test_a_server_without_metrics_does_not_stop_the_run(self):
         with StubVLLM(metrics=False) as stub:
             logs, metrics = asyncio.run(serving.replay_with_metrics(self.schedule(), stub.url, "m", poll_seconds=0.05))
-        self.assertTrue(all(l.ok for l in logs))
+        self.assertTrue(all(log.ok for log in logs))
         self.assertEqual(metrics, {"prefix_hit_rate": None, "kv_usage_max": None, "kv_usage_mean": None})
 
 

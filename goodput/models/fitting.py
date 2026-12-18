@@ -65,7 +65,10 @@ def fit_network(
     """Train one network on standardized features and standardized labels, with early stopping on validation loss."""
     feature_scaler = Standardizer().fit(train_x)  # both scalers see training rows only; the labels are scaled so one learning rate suits every run
     label_scaler = Standardizer().fit(np.asarray(train_y, dtype=np.float64).reshape(-1, 1))
-    scale_labels = lambda y: label_scaler.transform(np.asarray(y, dtype=np.float64).reshape(-1, 1)).ravel()
+
+    def scale_labels(y):
+        return label_scaler.transform(np.asarray(y, dtype=np.float64).reshape(-1, 1)).ravel()
+
     network = FeedForward(train_x.shape[1], hidden_sizes, seed)
     history = train_network(network, feature_scaler.transform(train_x), scale_labels(train_y),
                             feature_scaler.transform(validation_x), scale_labels(validation_y),

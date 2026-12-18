@@ -78,7 +78,7 @@ class HandComputedWindowTests(unittest.TestCase):
 
     def test_total_goodput_matches_brute_force_count(self):
         logs = hand_logs()
-        brute = sum(1 for l in logs if l.ok and l.first_token_latency <= 0.5 and l.mean_inter_token_latency <= 0.05 and l.finish_time < 20.0)
+        brute = sum(1 for entry in logs if entry.ok and entry.first_token_latency <= 0.5 and entry.mean_inter_token_latency <= 0.05 and entry.finish_time < 20.0)
         self.assertEqual(brute, 3)
         self.assertAlmostEqual(self.table.goodput.sum() * 10.0, brute)
 
@@ -108,7 +108,7 @@ class LeakageTests(unittest.TestCase):
     def test_permuting_finish_times_leaves_every_feature_unchanged(self):
         logs = hand_logs()
         order = [0, 1, 2, 4, 3, 5]  # swaps the finish times of the failed request and the one that finishes last
-        shuffled = [dataclasses.replace(l, finish_time=logs[j].finish_time) for l, j in zip(logs, order)]
+        shuffled = [dataclasses.replace(entry, finish_time=logs[j].finish_time) for entry, j in zip(logs, order)]
         before = windows.make_windows(logs, 2048, TARGETS, window_seconds=10.0)
         after = windows.make_windows(shuffled, 2048, TARGETS, window_seconds=10.0)
         self.assertEqual(before.n_windows, after.n_windows)  # the longest finish is still there
@@ -117,7 +117,7 @@ class LeakageTests(unittest.TestCase):
 
     def test_changing_latencies_and_outcomes_leaves_every_feature_unchanged(self):
         logs = hand_logs()
-        worse = [dataclasses.replace(l, first_token_latency=99.0, mean_inter_token_latency=9.0, ok=False, send_time=l.send_time + 3.0) for l in logs]
+        worse = [dataclasses.replace(entry, first_token_latency=99.0, mean_inter_token_latency=9.0, ok=False, send_time=entry.send_time + 3.0) for entry in logs]
         np.testing.assert_array_equal(windows.make_windows(logs, 2048, TARGETS, window_seconds=10.0).features,
                                       windows.make_windows(worse, 2048, TARGETS, window_seconds=10.0).features)
 

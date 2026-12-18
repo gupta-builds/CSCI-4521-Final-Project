@@ -151,7 +151,7 @@ class TrainModelsScriptTests(unittest.TestCase):
             models = results.read_json(Path(tmp) / "models" / "metrics.json")["models"]
             base, ridge = models["baseline"]["per_run_mae"], models["ridge"]["per_run_mae"]
             wins = sum(ridge[run] < base[run] for run in base)  # counted from the per-run scores, not from the report's own gap
-            line = [l for l in done.stdout.splitlines() if l.strip().startswith("baseline minus ridge")][0]
+            line = [text_line for text_line in done.stdout.splitlines() if text_line.strip().startswith("baseline minus ridge")][0]
             self.assertIn("second better in {} of {} runs".format(wins, len(base)), line)
             self.assertLess(done.stdout.index("the course method"), done.stdout.index("(extension)"))
 

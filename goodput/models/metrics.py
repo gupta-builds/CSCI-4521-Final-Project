@@ -72,7 +72,10 @@ def block_mae_interval(y_true, y_pred, replay_run, window_index, **options) -> t
 def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options) -> tuple[float, float]:
     """extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins"""
     y_true, model_pred, baseline_pred = np.asarray(y_true), np.asarray(model_pred), np.asarray(baseline_pred)
-    gain = lambda idx: mean_absolute_error(y_true[idx], baseline_pred[idx]) - mean_absolute_error(y_true[idx], model_pred[idx])
+
+    def gain(idx):
+        return mean_absolute_error(y_true[idx], baseline_pred[idx]) - mean_absolute_error(y_true[idx], model_pred[idx])
+
     return block_bootstrap(gain, replay_run, window_index, **options)
 
 

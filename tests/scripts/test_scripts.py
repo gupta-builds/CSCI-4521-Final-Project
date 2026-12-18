@@ -142,7 +142,7 @@ class RungOptionTests(unittest.TestCase):
             self.skipTest("the real trace is not in data/raw")
         done = run_script("plan_capacity.py", "--vram-gb", "24")
         self.assertEqual(done.returncode, 0, done.stderr)
-        line = next(l for l in done.stdout.splitlines() if l.startswith("suggested rungs:"))
+        line = next(text_line for text_line in done.stdout.splitlines() if text_line.startswith("suggested rungs:"))
         rungs = [int(x) for x in line.split(":")[1].split("(")[0].split()]
         self.assertTrue(all(r % 10 == 0 and r <= 240 for r in rungs))
 
