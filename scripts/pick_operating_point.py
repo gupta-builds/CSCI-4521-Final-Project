@@ -10,7 +10,7 @@ from goodput.schedule import results
 from goodput.serving import pilot
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rung", type=int, help="override the default rule")
     parser.add_argument("--rungs", type=int, nargs="+", help="only consider these pilot rungs (default: every rung that was run)")

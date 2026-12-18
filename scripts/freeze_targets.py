@@ -10,7 +10,7 @@ from goodput.schedule import results
 from goodput.schedule.windows import latency_targets
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rung", type=int, help="default: the rung in operating_point.json")
     parser.add_argument("--force", action="store_true", help="overwrite existing targets (this changes every label; rebuild the windows)")

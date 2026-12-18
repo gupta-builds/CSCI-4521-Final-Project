@@ -10,7 +10,7 @@ from goodput.models import dataset, training
 from goodput.schedule import results
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-grid", action="store_true", help="train one network with the default settings (dry runs only)")
     parser.add_argument("--tabpfn", action="store_true", help="also score the zero-shot TabPFN extra-credit model (needs the tabpfn line of requirements.txt)")

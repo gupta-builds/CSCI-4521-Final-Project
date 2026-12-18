@@ -11,7 +11,7 @@ from goodput.reporting import analysis
 from goodput.schedule import results
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)
     args = parser.parse_args()

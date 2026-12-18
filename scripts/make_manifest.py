@@ -10,7 +10,7 @@ from goodput.data import traces
 from goodput.schedule import plan, results, runs
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rung", type=int, help="pilot rung to run at; default: the rung in operating_point.json")
     parser.add_argument("--n-sessions", type=int, help="sessions per stretch; default keeps the pilot's start rate (rung x span / pilot span)")

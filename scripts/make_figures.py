@@ -19,7 +19,7 @@ from goodput.schedule.replay import build_schedule
 SCHEDULE_BIN_SECONDS = 60.0  # bin width of figure 7
 
 
-def schedule_figure(trace: Path, results_dir: Path):
+def schedule_figure(trace, results_dir):
     """Figure 7 for the first train stretch of the saved plan, or None with a reason if there is no plan or no trace."""
     plan_path = results_dir / "plan.json"
     if not plan_path.exists() or not trace.exists():
@@ -36,7 +36,7 @@ def schedule_figure(trace: Path, results_dir: Path):
     return figures.schedule_by_arm(counts, SCHEDULE_BIN_SECONDS, settings["span"])
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", type=Path, default=config.RAW_TRACE_PATH)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)

@@ -10,7 +10,7 @@ from goodput.models import dataset
 from goodput.schedule import plan, results
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--window-seconds", type=float, default=config.WINDOW_SECONDS)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)

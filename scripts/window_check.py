@@ -11,7 +11,7 @@ from goodput.schedule import runs, window_choice
 from goodput.data.splits import split_sessions
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", type=Path, default=config.RAW_TRACE_PATH)
     parser.add_argument("--pilot-size", type=int, default=max(config.PILOT_RUNGS))

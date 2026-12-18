@@ -12,7 +12,7 @@ from goodput.serving import pilot, serving
 from goodput.data.splits import split_sessions
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", choices=sorted(config.TOKEN_LIMITS), required=True)
     parser.add_argument("--url", default=f"http://localhost:{config.SERVER_PORT}")

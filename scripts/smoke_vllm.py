@@ -10,7 +10,7 @@ import config
 from goodput.serving.serving import run_smoke
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default=f"http://localhost:{config.SERVER_PORT}")
     parser.add_argument("--model", default=config.MODEL_NAME)

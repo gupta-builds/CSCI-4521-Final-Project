@@ -15,7 +15,7 @@ from goodput.serving import serving
 from goodput.schedule.replay import build_schedule
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", choices=sorted(config.TOKEN_LIMITS), required=True)
     parser.add_argument("--tier", choices=["A", "B", "all"], default="A")

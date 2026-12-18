@@ -49,13 +49,13 @@ EXPECTED = [
 ]
 
 
-def round_zero_prefix_share(by_session: dict, provider: str) -> float:
+def round_zero_prefix_share(by_session, provider):
     """Share of a provider's sessions whose round 0 has prefix_tokens > 0."""
     firsts = [min(rs, key=lambda r: r.round_index) for rs in by_session.values() if rs[0].provider == provider]
     return float(np.mean([r.prefix_tokens > 0 for r in firsts]))
 
 
-def measure(path: Path) -> dict:
+def measure(path):
     """Every fact in EXPECTED, measured on the file at path."""
     rounds = list(traces.read_rounds(path))
     by_session = traces.group_by_session(iter(rounds))
@@ -112,7 +112,7 @@ def measure(path: Path) -> dict:
     }
 
 
-def matches(measured: float, expected: float, decimals: int) -> bool:
+def matches(measured, expected, decimals):
     """True when the measured number is within half a unit of the expected number's last decimal place."""
     return abs(measured - expected) <= 0.5 * 10.0 ** (-decimals) + 1e-9
 
@@ -120,7 +120,7 @@ def matches(measured: float, expected: float, decimals: int) -> bool:
 EXPECTED_SHA256 = "11ce51ec0a25e3d1d95b025bca2f7d1647e47571eb7cc968acd5fc64d4b4fb65"  # hash of the TraceLab v0.0.2 file the counts above come from
 
 
-def sha256_of(path: Path) -> str:
+def sha256_of(path):
     """SHA-256 of a file, read in 1 MiB pieces so a large file does not fill memory."""
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -129,12 +129,12 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
-def hash_matches(path: Path, expected: str = EXPECTED_SHA256) -> bool:
+def hash_matches(path, expected=EXPECTED_SHA256):
     """True when the file's SHA-256 equals the expected hash."""
     return sha256_of(path) == expected
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--path", type=Path, default=config.RAW_TRACE_PATH)
     parser.add_argument("--hash", action="store_true", help="only compare the file's SHA-256 with the expected one and print match or mismatch")
