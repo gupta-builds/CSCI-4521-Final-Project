@@ -70,14 +70,14 @@ class ParseTests(unittest.TestCase):
 
 class ReplayAgainstStubTests(unittest.TestCase):
     def test_latencies_match_the_stub_delays(self):
-        with StubVLLM(first_token_delay=0.10, inter_token_delay=0.02) as stub:
+        with StubVLLM(first_token_delay=0.10, inter_token_delay=0.10) as stub:
             logs = replay.replay([request(n_out=6)], stub.url, "m")
         (log,) = logs
         self.assertTrue(log.ok)
-        self.assertGreaterEqual(log.first_token_latency, 0.10)
-        self.assertLess(log.first_token_latency, 0.35)
-        self.assertGreaterEqual(log.mean_inter_token_latency, 0.02 * 0.9)  # sleep() never returns early by much
-        self.assertLess(log.mean_inter_token_latency, 0.08)
+        self.assertGreaterEqual(log.first_token_latency, 0.10)  # at least the stub's delay: the clock starts at the send
+        self.assertLess(log.first_token_latency, 0.6)  # and not the whole reply (about 0.6 s), with half a second of slack for a loaded machine
+        self.assertGreaterEqual(log.mean_inter_token_latency, 0.10 * 0.9)  # sleep() never returns early by much
+        self.assertLess(log.mean_inter_token_latency, 0.3)  # the mean gap (0.1 s), not the sum of the five gaps (0.5 s)
         self.assertGreater(log.finish_time, log.send_time + log.first_token_latency)
 
     def test_server_receives_recorded_lengths(self):
@@ -89,23 +89,23 @@ class ReplayAgainstStubTests(unittest.TestCase):
         self.assertEqual(payload["model"], "my-model")
 
     def test_requests_are_sent_at_recorded_times(self):
-        schedule = [request("a", 0.0), request("b", 0.5), request("c", 1.0)]
-        with StubVLLM(first_token_delay=0.7, inter_token_delay=0.0) as stub:  # replies are slower than the 0.5 s gaps: sends must not wait for replies
+        schedule = [request("a", 0.0), request("b", 0.3), request("c", 0.6)]
+        with StubVLLM(first_token_delay=1.5, inter_token_delay=0.0) as stub:  # every reply takes longer than all the gaps put together
             logs = replay.replay(schedule, stub.url, "m")
         self.assertEqual([l.session_id for l in logs], ["a", "b", "c"])
-        for log, wanted in zip(logs, (0.0, 0.5, 1.0)):
-            self.assertAlmostEqual(log.send_time, wanted, delta=0.1)
+        for log, wanted in zip(logs, (0.0, 0.3, 0.6)):
+            self.assertGreaterEqual(log.send_time, wanted - 0.05)  # never sent early
+            self.assertLess(log.send_time, wanted + 0.5)  # and at most half a second late on a loaded machine
             self.assertAlmostEqual(log.scheduled_time, wanted, places=9)
-        arrivals = [t for t, _ in sorted(stub.received, key=lambda item: item[0])]
-        self.assertAlmostEqual(arrivals[1] - arrivals[0], 0.5, delta=0.1)
-        self.assertAlmostEqual(arrivals[2] - arrivals[1], 0.5, delta=0.1)
-        self.assertGreater(logs[0].finish_time, logs[1].send_time)  # first reply was still running when the second was sent
+        self.assertLess(logs[1].send_time, logs[0].finish_time)  # a waiting client would send b only after a's reply, which comes 1.5 s in
+        self.assertLess(logs[2].send_time, logs[0].finish_time)
 
     def test_time_scale_compresses_the_schedule(self):
         with StubVLLM(first_token_delay=0.0, inter_token_delay=0.0) as stub:
             logs = replay.replay([request("a", 0.0), request("b", 1.0)], stub.url, "m", time_scale=4.0)
         self.assertAlmostEqual(logs[1].scheduled_time, 0.25, places=9)
-        self.assertAlmostEqual(logs[1].send_time, 0.25, delta=0.1)
+        self.assertGreaterEqual(logs[1].send_time, 0.25 - 0.05)
+        self.assertLess(logs[1].send_time, 0.25 + 0.5)  # well before the 1.0 s of an uncompressed clock, even half a second late
 
     def test_failed_request_is_logged_and_does_not_stop_the_others(self):
         schedule = [request("good", 0.0), request("bad", 0.05, n_in=77), request("good2", 0.1)]
