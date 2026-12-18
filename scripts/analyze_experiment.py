@@ -34,7 +34,8 @@ def main() -> None:
             s["gap_over_within_std"], s["stretches_large_better"], s["n_stretches"]))
     print(f"\n{'arm':9s} {'stretches':>9s} {'mean large - small':>19s} {'95% t interval':>22s} {'better limit':>13s}")
     for arm, s in summary.items():
-        print(f"{arm:9s} {s['n_stretches']:>9d} {s['mean_difference']:>+19.4f} {f'[{s['low']:+.4f}, {s['high']:+.4f}]':>22s} {s['best_limit']:>13s}")
+        interval = f"[{s['low']:+.4f}, {s['high']:+.4f}]"
+        print(f"{arm:9s} {s['n_stretches']:>9d} {s['mean_difference']:>+19.4f} {interval:>22s} {s['best_limit']:>13s}")
     both = analysis.interaction(differences)
     if both:
         print(f"\ninteraction (uniform difference minus original difference, {both['n_stretches']} shared stretches): "
