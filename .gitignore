@@ -1,6 +1,5 @@
 data/
 results/
-__pycache__/
 
 # secrets
 .env
@@ -11,24 +10,15 @@ __pycache__/
 credentials*.json
 secrets*
 .netrc
-.huggingface/
-.cache/
 
-# environments and tooling
-.venv/
-venv/
-.ipynb_checkpoints/
-.pytest_cache/
-.vscode/
-.idea/
-
-# build and OS litter
+# generated
+__pycache__/
 *.pyc
-*.egg-info/
+.ipynb_checkpoints/
 *.log
+
+# OS litter
 .DS_Store
 Thumbs.db
+desktop.ini
 nul
-
-# generated output
-figures/
