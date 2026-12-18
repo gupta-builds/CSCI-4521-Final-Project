@@ -9,7 +9,7 @@ MAX_CPU_TRAIN_ROWS = 1000  # TabPFN v2 limit on CPU; the newer default allows 5,
 def predict_tabpfn(train_features: np.ndarray, train_goodput: np.ndarray, test_features: np.ndarray, version: str = "v2") -> np.ndarray:
     """Fit TabPFN on the training windows and predict the whole test set in one call."""
     # raw, unscaled features on purpose: TabPFN does its own preprocessing; zero-shot here means no hyperparameter search
-    from tabpfn import TabPFNRegressor  # imported here so that nothing else needs the package
+    from tabpfn import TabPFNRegressor  # outside the course: the one pre-trained model, imported here so that nothing else needs the package
     from tabpfn.constants import ModelVersion
 
     if version == "v2":

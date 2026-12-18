@@ -14,6 +14,8 @@ from goodput.models import mlp
 from goodput.models.metrics import mean_absolute_error, mean_baseline
 from goodput.models.ridge import RidgeRegression
 
+# torch.equal, torch.rand, detach and state_dict are outside the course; the tests use them only to compare weights.
+
 
 def nonlinear_data(n, seed):
     """Target with an absolute value and an interaction: a linear model cannot fit it."""

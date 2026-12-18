@@ -7,7 +7,7 @@ import pandas as pd
 from goodput.reporting import analysis
 
 try:
-    from scipy import stats  # reference t values, used only in this test
+    from scipy import stats  # outside the course; reference t values, used only in this test
 except ImportError:  # pragma: no cover
     stats = None
 

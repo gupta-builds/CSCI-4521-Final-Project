@@ -129,10 +129,7 @@ class BlockBootstrapTests(unittest.TestCase):
 
 class DecisionTests(unittest.TestCase):
     def test_hand_computed_accuracy_and_regret(self):
-        # window 0: truth large (3 vs 1), model picks large: right, regret 0
-        # window 1: truth small (2 vs 1), model picks large: wrong, regret 1
-        # window 2: truth large (5 vs 4), model picks small: wrong, regret 1
-        # window 3: truth small (2 vs 0), model picks small: right, regret 0
+        # windows 0 and 3 are picked right (regret 0); windows 1 and 2 are picked wrong, each losing 1 request per second
         accuracy, regret = metrics.decision_scores([1, 2, 4, 2], [3, 1, 5, 0], [0.0, 0.0, 9.0, 9.0], [1.0, 1.0, 0.0, 0.0])
         self.assertEqual((accuracy, regret), (0.5, 0.5))
 

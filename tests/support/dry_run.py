@@ -1,6 +1,5 @@
 """End-to-end dry run of every script against the stub server and a synthetic trace; it needs no GPU and no vLLM."""
-# Usage: python tests/support/dry_run.py [--results-dir results/dry_run]
-# The stub answers the same way for both token limits, so the numbers only show that the plumbing works.
+# Usage: python tests/support/dry_run.py [--results-dir results/dry_run]. The stub treats both limits alike, so the numbers only show the plumbing works.
 # Times are compressed by --time-scale (a 60 s span replays in 60 / time-scale real seconds), and the window is shortened to match.
 import argparse
 import gzip

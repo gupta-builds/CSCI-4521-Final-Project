@@ -30,7 +30,7 @@ class ScheduledRequest:
 
 @dataclass(frozen=True)
 class RequestLog:
-    """One request. The first block is known from the schedule; the second block is measured. Times are seconds after the run started."""
+    """One request: schedule fields first, measured fields second, times in seconds after the run started."""
     session_id: str
     scheduled_time: float  # schedule: when the request should have been sent (after time_scale)
     input_tokens: int  # schedule

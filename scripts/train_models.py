@@ -22,7 +22,7 @@ def main() -> None:
     train, validation, test = (dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES)
     extra = {}
     if args.tabpfn:
-        from goodput.models.tabpfn_model import predict_tabpfn  # imported only when asked for, so the course code never depends on it
+        from goodput.models.tabpfn_model import predict_tabpfn  # outside the course; imported only when asked for, so the course code never depends on it
         extra["tabpfn"] = predict_tabpfn
     report, table = training.train_and_score(train, validation, test, use_grid=not args.no_grid, extra_models=extra)
 
