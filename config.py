@@ -12,7 +12,7 @@ CONTEXT_WINDOW = 32768  # from the model card; every serve command passes it as 
 PROMPT_ID_LIMIT = 150000  # prompt ids are drawn from [0, 150000), below the first special token (bos is 151643)
 SERVER_PORT = 8000
 GPU_MEMORY_UTILIZATION = 0.90  # share of GPU memory vLLM may use
-WEIGHTS_GB = 1.2  # Qwen3-0.6B in bf16
+WEIGHTS_GB = 1.5  # Qwen3-0.6B in bf16: 0.75 billion parameters counting the embeddings, 2 bytes each
 KV_BYTES_PER_TOKEN = 2 * 28 * 8 * 128 * 2  # keys and values x 28 layers x 8 KV heads x head_dim 128 x 2 bytes (bf16) = 114,688
 
 TRUNCATE_SESSIONS = True  # keep the early part of a session up to its first call that does not fit; False drops the whole session

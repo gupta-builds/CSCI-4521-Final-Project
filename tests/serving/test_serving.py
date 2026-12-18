@@ -17,14 +17,14 @@ from support.stub_vllm import StubVLLM
 class CapacityTests(unittest.TestCase):
 
     def test_capacity_by_hand(self):
-        free = 24 * 1024 ** 3 * 0.90 - 1.2e9  # 24 GB card
+        free = 24 * 1024 ** 3 * 0.90 - 1.5e9  # 24 GB card
         self.assertEqual(capacity.kv_capacity_tokens(24), int(free // 114688))
         self.assertAlmostEqual(capacity.kv_capacity_tokens(24) / 1e6, 0.19, places=2)  # a 24 GB card holds about 190,000 tokens of KV cache
 
     def test_capacity_grows_with_vram_and_never_goes_negative(self):
         sizes = [capacity.kv_capacity_tokens(v) for v in (8, 16, 24, 48, 80)]
         self.assertEqual(sizes, sorted(sizes))
-        self.assertEqual(capacity.kv_capacity_tokens(1.0), 0)  # 0.9 GiB cannot even hold the 1.2 GB of weights
+        self.assertEqual(capacity.kv_capacity_tokens(1.0), 0)  # 0.9 GiB cannot even hold the 1.5 GB of weights
 
     def test_median_session_context_uses_the_last_call(self):
         sessions = [make_session("a", 0, [0.0, 1.0], input_tokens=[10, 100], output_tokens=[5, 20]),
