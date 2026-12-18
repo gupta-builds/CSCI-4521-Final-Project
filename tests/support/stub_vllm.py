@@ -108,7 +108,6 @@ class StubVLLM:
 
     @property
     def url(self) -> str:
-        """Base URL of the running stub."""
         return f"http://127.0.0.1:{self.server.server_address[1]}"
 
     def __enter__(self):

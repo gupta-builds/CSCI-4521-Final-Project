@@ -16,7 +16,7 @@ LARGE_SAMPLE_T = 1.96  # above 30 degrees of freedom the normal value is close e
 
 
 def t_interval(values) -> tuple[float, float, float]:
-    """(mean, low, high) of a 95 percent t interval for the mean; the interval is nan with fewer than two values."""
+    """Return (mean, low, high) of a 95 percent t interval for the mean; the interval is nan with fewer than two values."""
     values = np.asarray(values, dtype=np.float64)
     mean = float(values.mean())
     if len(values) < 2:
@@ -42,7 +42,7 @@ def left_out_stretches(windows: pd.DataFrame) -> list[str]:
 
 
 def arm_summary(differences):
-    """per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread, and a t interval"""
+    """Per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread, and a t interval."""
     summary = {}
     for arm, rows in differences.groupby("arm"):
         mean, low, high = t_interval(rows["difference"])
@@ -56,7 +56,7 @@ def arm_summary(differences):
 
 
 def interaction(differences):
-    """uniform difference minus original difference on the stretches that ran in both arms, with its spread; None when no stretch did"""
+    """Uniform difference minus original difference on the stretches that ran in both arms, with its spread; None when no stretch did."""
     wide = differences.pivot_table(index=["split", "stretch"], columns="arm", values="difference").dropna()
     if wide.empty or not {"original", "uniform"} <= set(wide.columns):
         return None

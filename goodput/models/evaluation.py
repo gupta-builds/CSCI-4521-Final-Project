@@ -13,7 +13,7 @@ BASELINE = "baseline"
 
 
 def evaluate(test, predictions, baseline_name=BASELINE):
-    """test mae of each model against the baseline: per-run mean and spread and gaps (primary), block-bootstrap extension, decisions"""
+    """Test MAE of each model against the baseline: per-run mean and spread and gaps (primary), block-bootstrap extension, decisions."""
     # `test` needs the columns goodput, replay_run, window_index, split, stretch, arm and limit; `predictions` maps a model name to one value per row
     truth = test["goodput"].to_numpy(dtype=np.float64)
     runs, indices = test["replay_run"].to_numpy(), test["window_index"].to_numpy()
@@ -36,7 +36,7 @@ def evaluate(test, predictions, baseline_name=BASELINE):
 
 
 def run_gaps(models, baseline_name):
-    """paired per-run gaps in mae, baseline against every model and every pair of models, each as 'first minus second'"""
+    """Paired per-run gaps in mae, baseline against every model and every pair of models, each as 'first minus second'."""
     others = [name for name in models if name != baseline_name]
     pairs = [(baseline_name, name) for name in others] + list(itertools.combinations(others, 2))
     gaps = {}

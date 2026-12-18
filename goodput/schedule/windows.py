@@ -46,7 +46,6 @@ class Windows:
 
     @property
     def n_windows(self) -> int:
-        """Number of windows in the table."""
         return len(self.goodput)
 
 

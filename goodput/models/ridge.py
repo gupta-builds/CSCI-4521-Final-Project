@@ -38,7 +38,7 @@ class RidgeRegression:
 
 
 def fit_ridge_gd(features, targets, penalty, tol=1e-10, max_steps=100000):
-    """ridge by gradient descent with step size 1 over L, on features standardized with the training rows; a check on the closed form, not the default fit"""
+    """Ridge by gradient descent with step size 1 over L, on features standardized with the training rows; a check on the closed form, not the default fit."""
     if penalty < 0:
         raise ValueError("penalty must be at least 0")
     features, targets = np.asarray(features, dtype=np.float64), np.asarray(targets, dtype=np.float64)

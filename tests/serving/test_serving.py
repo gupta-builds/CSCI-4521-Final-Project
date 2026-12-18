@@ -139,7 +139,7 @@ class ServerRecordTests(unittest.TestCase):
 
     def test_matching_limit_passes(self):
         self.write_record("small")
-        serving.check_server_matches(self.dir, "small")
+        self.assertIsNone(serving.check_server_matches(self.dir, "small"))  # no error and nothing returned
 
     def test_other_limit_is_refused(self):
         self.write_record("large")

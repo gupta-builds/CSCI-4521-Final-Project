@@ -112,7 +112,6 @@ def spec_sessions(spec: RunSpec, plan: dict) -> list[Session]:
 
 
 def save_manifest(path: Path, manifest: Sequence[RunSpec]) -> None:
-    """Write the manifest as a CSV file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame([dataclasses.asdict(spec) for spec in manifest]).to_csv(path, index=False)
 

@@ -185,7 +185,7 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(ignored.returncode, 0)
 
     def train_one(self, seed, **kwargs):
-        """a network built and trained with one seed, returned with its predictions"""
+        """A network built and trained with one seed, returned with its predictions."""
         model = mlp.FeedForward(4, (16, 8), seed=seed)
         mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=seed, checkpoint_dir=self.checkpoints.name, **kwargs)
         return model, mlp.predict_network(model, self.x_test)

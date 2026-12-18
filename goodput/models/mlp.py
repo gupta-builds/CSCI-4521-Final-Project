@@ -19,7 +19,7 @@ class FeedForward(nn.Module):
     """Fully connected network: nn.Linear then ReLU for each hidden layer, one nn.Linear output."""
 
     def __init__(self, n_features, hidden_sizes=config.HIDDEN_SIZES, seed=config.SEED):
-        """seed torch, then draw the weights of every layer"""
+        """Seed torch, then draw the weights of every layer."""
         super().__init__()
         torch.manual_seed(seed)  # seeded just before the draw, so one seed always gives the same weights
         widths = [n_features, *hidden_sizes]
@@ -27,7 +27,6 @@ class FeedForward(nn.Module):
         self.output = nn.Linear(widths[-1], 1)
 
     def forward(self, x):
-        """predicted goodput for each row of x"""
         for layer in self.hidden:
             x = F.relu(layer(x))
         return self.output(x).squeeze(-1)
@@ -43,30 +42,26 @@ class TrainingHistory:
 
 
 def _to_tensor(array):
-    """float32 tensor from a numpy array"""
     return torch.from_numpy(np.asarray(array, dtype=np.float32))
 
 
 class WindowData(Dataset):
-    """features and targets of the windows as float32 tensors, one sample per window"""
+    """Features and targets of the windows as float32 tensors, one sample per window."""
 
     def __init__(self, x, y):
-        """keep the inputs and targets as tensors"""
         self.x = _to_tensor(x)
         self.y = _to_tensor(y)
 
     def __len__(self):
-        """number of windows"""
         return len(self.x)
 
     def __getitem__(self, i):
-        """features and target of window i"""
         return self.x[i], self.y[i]
 
 
 def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LEARNING_RATE, batch_size=config.BATCH_SIZE,
                   max_epochs=config.MAX_EPOCHS, patience=config.PATIENCE, seed=config.SEED, path=None, checkpoint_dir=None):
-    """mini-batch adam on mse from a dataloader; stop after patience epochs without a better validation loss and restore the best weights"""
+    """Mini-batch Adam on MSE from a dataloader; stop after patience epochs without a better validation loss and restore the best weights."""
     temporary = path is None
     if temporary:  # a file of its own for each run, so two runs with one seed cannot overwrite each other's weights
         if checkpoint_dir is not None:

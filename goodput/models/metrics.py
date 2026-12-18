@@ -45,7 +45,7 @@ def block_bootstrap(
     confidence: float = config.CONFIDENCE_LEVEL,
     seed: int = config.SEED,
 ) -> tuple[float, float]:
-    """extension, not in the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent"""
+    """Extension, not in the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent."""
     blocks = block_pool(replay_run, window_index, block_length)
     n_windows = len(np.asarray(replay_run))
     rng = np.random.default_rng(seed)
@@ -64,13 +64,13 @@ def block_bootstrap(
 
 
 def block_mae_interval(y_true, y_pred, replay_run, window_index, **options) -> tuple[float, float]:
-    """extension, not in the course: moving-block bootstrap interval of the mae"""
+    """Extension, not in the course: moving-block bootstrap interval of the mae."""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     return block_bootstrap(lambda idx: mean_absolute_error(y_true[idx], y_pred[idx]), replay_run, window_index, **options)
 
 
 def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options) -> tuple[float, float]:
-    """extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins"""
+    """Extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins."""
     y_true, model_pred, baseline_pred = np.asarray(y_true), np.asarray(model_pred), np.asarray(baseline_pred)
 
     def gain(idx):
@@ -86,14 +86,14 @@ def per_run_mae(y_true: np.ndarray, y_pred: np.ndarray, replay_run: np.ndarray) 
 
 
 def run_summary(values):
-    """mean and spread (std with n - 1) of one score over the runs"""
+    """Mean and spread (std with n - 1) of one score over the runs."""
     values = np.asarray(values, dtype=np.float64)
     spread = float(values.std(ddof=1)) if len(values) > 1 else float("nan")  # one run has no spread
     return {"n_runs": int(len(values)), "mean": float(values.mean()), "std": spread}
 
 
 def paired_gap(a, b):
-    """gap a minus b over paired runs, compared with the spread inside each; for mae a positive gap means b has the lower error"""
+    """Gap a minus b over paired runs, compared with the spread inside each; for mae a positive gap means b has the lower error."""
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
     if a.shape != b.shape or a.size == 0:
         raise ValueError("the two models need the same, non-empty set of runs")
@@ -113,7 +113,7 @@ def pair_windows(frame: pd.DataFrame, pair_keys: tuple[str, ...] = ("split", "st
 
 
 def decision_scores(true_small, true_large, predicted_small, predicted_large) -> tuple[float, float]:
-    """(accuracy, mean regret) of picking the limit with the higher predicted goodput in each paired window"""
+    """Return (accuracy, mean regret) of picking the limit with the higher predicted goodput in each paired window."""
     # accuracy: share of windows where the pick is the truly better limit; regret: goodput lost against that better limit
     true_small, true_large = np.asarray(true_small, dtype=np.float64), np.asarray(true_large, dtype=np.float64)
     predicted_small, predicted_large = np.asarray(predicted_small, dtype=np.float64), np.asarray(predicted_large, dtype=np.float64)

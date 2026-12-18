@@ -77,11 +77,11 @@ class PenaltyPositiveTests(unittest.TestCase):
 
 
 class GradientDescentTests(unittest.TestCase):
-    """gradient descent against the closed form on features standardized with the training rows"""
+    """Gradient descent against the closed form on features standardized with the training rows."""
     TOLERANCE = 1e-6  # the two solutions must agree within this on every coefficient, the intercept and every prediction
 
     def closed_form(self, x, y, penalty):
-        """the closed-form model on features standardized with the training rows, and a predict function for raw features"""
+        """The closed-form model on features standardized with the training rows, and a predict function for raw features."""
         scaler = Standardizer().fit(x)
         model = RidgeRegression(penalty).fit(scaler.transform(x), y)
         return model, lambda raw: model.predict(scaler.transform(raw))

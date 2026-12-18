@@ -21,7 +21,7 @@ HALF_MS = 0.0005 + 1e-9  # the most a time can move when it is rounded to whole 
 
 
 def hand_times(block, span, arm):
-    """send time of every call of a block in one arm, computed from the session fields without build_schedule"""
+    """Send time of every call of a block in one arm, computed from the session fields without build_schedule."""
     arms = runs.make_arms(block, span)
     sessions = arms[arm]
     origin = min(s.start for s in sessions)

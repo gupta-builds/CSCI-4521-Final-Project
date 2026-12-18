@@ -27,7 +27,7 @@ def make_session(session_id: str, start: float, offsets, input_tokens=None, outp
 
 
 def random_sessions(n: int, seed: int = 0, epoch: float = 1.7e9, max_input: int = 5000) -> list[Session]:
-    """n sessions with clustered random starts and random within-session gaps; later calls reuse part of the earlier prompt."""
+    """Return n sessions with clustered random starts and random within-session gaps; later calls reuse part of the earlier prompt."""
     rng = np.random.default_rng(seed)
     starts = epoch + np.sort(rng.exponential(scale=500.0, size=n).cumsum() * (rng.random(n) < 0.7) + rng.random(n) * 100)
     sessions = []

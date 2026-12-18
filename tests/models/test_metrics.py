@@ -39,7 +39,7 @@ class BaselineTests(unittest.TestCase):
 
 
 class RunSignificanceTests(unittest.TestCase):
-    """the per-run method: scores per run, their mean and spread, and the gap against the spread"""
+    """The per-run method: scores per run, their mean and spread, and the gap against the spread."""
 
     def test_run_summary_by_hand(self):
         summary = metrics.run_summary([1.0, 2.0, 3.0])

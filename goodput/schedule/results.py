@@ -35,7 +35,6 @@ def write_json(path: Path, record: dict) -> None:
 
 
 def read_json(path: Path) -> dict:
-    """Read a JSON file."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 

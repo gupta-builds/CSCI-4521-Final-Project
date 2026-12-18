@@ -42,7 +42,6 @@ class Session:
 
     @property
     def n_calls(self) -> int:
-        """Number of calls in the session."""
         return len(self.offsets)
 
     @property

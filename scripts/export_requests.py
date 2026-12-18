@@ -22,17 +22,17 @@ TIME_DECIMALS = 3  # send times are written in whole milliseconds
 
 
 def window_id(seconds):
-    """window number of a send time, counted from the start of the run"""
+    """Window number of a send time, counted from the start of the run."""
     return math.floor(seconds / config.WINDOW_SECONDS)
 
 
 def round_time(seconds):
-    """a send time rounded to whole milliseconds, which drops the noise of subtracting epoch seconds"""
+    """A send time rounded to whole milliseconds, which drops the noise of subtracting epoch seconds."""
     return round(seconds, TIME_DECIMALS)
 
 
 def request_table(block, span, split, run_id, has_uniform):
-    """one row per request of a block, with the original and (when the split uses it) the uniform send time"""
+    """One row per request of a block, with the original and (when the split uses it) the uniform send time."""
     arms = runs.make_arms(block, span)
     smooth = {}  # (session, round) -> send time in the uniform arm
     if has_uniform:
@@ -55,7 +55,7 @@ def request_table(block, span, split, run_id, has_uniform):
 
 
 def pilot_table(pilot_block, rungs):
-    """the pilot requests: the first rung sessions of the pilot block over the pilot span, original arm only"""
+    """The pilot requests: the first rung sessions of the pilot block over the pilot span, original arm only."""
     parts = []
     for rung in rungs:
         part = request_table(pilot_block[:rung], config.PILOT_SPAN_SECONDS, "pilot", "pilot-r{}".format(rung), False)
@@ -65,7 +65,7 @@ def pilot_table(pilot_block, rungs):
 
 
 def benchmark_table(stretches, n_sessions, span):
-    """the requests of every stretch of every split at one stretch size"""
+    """The requests of every stretch of every split at one stretch size."""
     parts = []
     for name in config.SPLIT_NAMES:
         has_uniform = "uniform" in plan.SPLIT_PLAN[name][2]  # the test split is replayed at original timing only
@@ -77,7 +77,7 @@ def benchmark_table(stretches, n_sessions, span):
 
 
 def split_table(sessions):
-    """every session of the pool once, with its split (pilot or train, validation, test) and its number of requests"""
+    """Every session of the pool once, with its split (pilot or train, validation, test) and its number of requests."""
     parts = splits.split_sessions(sessions)
     pilot, rest = runs.reserve_pilot_block(parts["train"])
     groups = {"pilot": pilot, "train": rest, "validation": parts["validation"], "test": parts["test"]}
@@ -89,12 +89,12 @@ def split_table(sessions):
 
 
 def count_late(table):
-    """rows whose real or uniform send time is at or past the end of window 43, as (real, uniform)"""
+    """Rows whose real or uniform send time is at or past the end of window 43, as (real, uniform)."""
     return int((table["real_s"] >= RUN_END).sum()), int((table["smooth_s"] >= RUN_END).sum())
 
 
 def sample_table(table, rows):
-    """whole sessions of the first train stretch, in start order, while the total stays at or under rows requests"""
+    """Whole sessions of the first train stretch, in start order, while the total stays at or under rows requests."""
     part = table[table["run_id"] == "train-s0"]
     counts = part.groupby("session_id").size()
     keep, total = [], 0
@@ -107,13 +107,13 @@ def sample_table(table, rows):
 
 
 def write_csv(table, path):
-    """write a table with unix line endings and no index"""
+    """Write a table with unix line endings and no index."""
     path.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(path, index=False, lineterminator="\n")
 
 
 def export_all(sessions, out_dir, rungs=config.PILOT_RUNGS, sample_rows=SAMPLE_ROWS):
-    """write every handoff file; return the (file name, table) pairs in the order written"""
+    """Write every handoff file; return the (file name, table) pairs in the order written."""
     available = plan.split_available(sessions)
     largest = plan.largest_n(available)
     sizes = [round(r * config.SPAN_SECONDS / config.PILOT_SPAN_SECONDS) for r in rungs]  # same start rate as the pilot rung
@@ -136,7 +136,7 @@ def export_all(sessions, out_dir, rungs=config.PILOT_RUNGS, sample_rows=SAMPLE_R
 
 
 def main():
-    """load the trace, write the handoff files and print counts"""
+    """Load the trace, write the handoff files and print counts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace", type=Path, default=config.RAW_TRACE_PATH)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)

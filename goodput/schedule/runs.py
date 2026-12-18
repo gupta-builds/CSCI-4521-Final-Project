@@ -89,7 +89,7 @@ def reserve_pilot_block(train_sessions: Sequence[Session], size: int = max(confi
 
 
 def uniform_start_times(first_start: float, last_start: float, n_sessions: int) -> np.ndarray:
-    """n_sessions start times evenly spaced from first_start to last_start, both included."""
+    """Start times of n_sessions sessions evenly spaced from first_start to last_start, both included."""
     if n_sessions == 1:
         return np.array([first_start])  # one session has no span to spread
     return first_start + np.arange(n_sessions) * ((last_start - first_start) / (n_sessions - 1))

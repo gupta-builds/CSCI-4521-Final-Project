@@ -64,7 +64,7 @@ def load_rows(results_dir: Path) -> list[dict]:
 
 
 def choose_rung(rows: Sequence[dict]) -> int | None:
-    """the highest rung that passes the default rule, or None when no rung does"""
+    """The highest rung that passes the default rule, or None when no rung does."""
     # rule: at most PILOT_MAX_FAILED failed requests at every limit that was run, and a small-limit P90 first-token latency below the ceiling
     rungs = sorted({r["rung"] for r in rows})
     qualifying = []
