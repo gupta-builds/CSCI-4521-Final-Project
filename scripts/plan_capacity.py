@@ -12,7 +12,7 @@ from goodput.serving import capacity
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--vram-gb", type=float, required=True, help="GPU memory in GiB, the unit nvidia-smi reports (in MiB)")
+    parser.add_argument("--vram-gb", type=float, required=True, help="GPU memory in GiB (nvidia-smi prints MiB, so divide by 1024)")
     parser.add_argument("--trace", type=Path, default=config.RAW_TRACE_PATH)
     args = parser.parse_args()
     tokens = capacity.kv_capacity_tokens(args.vram_gb)
