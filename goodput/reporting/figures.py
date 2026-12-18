@@ -1,5 +1,4 @@
 """The seven figures, each a function from plain tables and dictionaries to a matplotlib figure, sized and lettered to be read on a poster."""
-from __future__ import annotations
 
 import math
 from pathlib import Path
@@ -9,7 +8,6 @@ import matplotlib
 matplotlib.use("Agg")  # draw to files, no window
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 from goodput.reporting import analysis
 from goodput.schedule import results
@@ -35,18 +33,18 @@ ARM_LABEL = {"original": "Original timing", "uniform": "Evenly spaced"}
 STUB_NOTE = "Stub server: not a result"
 
 
-def stub_run(results_dir: Path) -> bool:
+def stub_run(results_dir):
     """True when a server record in the results folder says the server was a stub (a dry run)."""
     return any(results.read_json(path).get("dry_run") for path in Path(results_dir).glob("server_*.json"))
 
 
-def mark_stub(fig) -> None:
+def mark_stub(fig):
     """Write a small note in the top right corner saying the figure comes from a stub server."""
     fig.text(0.985, 0.985, STUB_NOTE, ha="right", va="top", fontsize=11, color="#b00020", fontweight="bold",
              bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "edgecolor": "#b00020"})
 
 
-def save_figure(fig, folder: Path, name: str) -> list[Path]:
+def save_figure(fig, folder, name):
     """Save a figure as PNG and as PDF (300 dpi) and return both paths."""
     paths = [Path(folder) / f"{name}.png", Path(folder) / f"{name}.pdf"]
     for path in paths:
@@ -54,7 +52,7 @@ def save_figure(fig, folder: Path, name: str) -> list[Path]:
     return paths
 
 
-def clean_axes(ax) -> None:
+def clean_axes(ax):
     """Thin axes, light horizontal grid, no top and right spines."""
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
@@ -65,7 +63,7 @@ def clean_axes(ax) -> None:
     ax.tick_params(colors=MUTED)
 
 
-def goodput_by_limit_and_arm(differences: pd.DataFrame):
+def goodput_by_limit_and_arm(differences):
     """Figure 1: mean goodput per limit within each arm, one dot per stretch, bar = mean, whisker = 95 percent interval across stretches."""
     fig, ax = plt.subplots(figsize=(8, 5.4))
     arms = [a for a in ("original", "uniform") if a in set(differences["arm"])]
@@ -91,7 +89,7 @@ def goodput_by_limit_and_arm(differences: pd.DataFrame):
     return fig
 
 
-def mae_bars(report: dict):
+def mae_bars(report):
     """Figure 2: test MAE of each model, one dot per test run, whiskers from the block-bootstrap extension."""
     models = sorted(report["models"], key=lambda m: list(MODEL_LABEL).index(m) if m in MODEL_LABEL else len(MODEL_LABEL))  # baseline first, then the models in a fixed order
     fig, ax = plt.subplots(figsize=(8, 5.4))
@@ -112,7 +110,7 @@ def mae_bars(report: dict):
     return fig
 
 
-def predicted_vs_measured(table: pd.DataFrame):
+def predicted_vs_measured(table):
     """Figure 3: one panel per model, predicted goodput against measured goodput, with the perfect-prediction line."""
     models = [c[len("pred_"):] for c in table.columns if c.startswith("pred_")]
     columns = 2 if len(models) > 1 else 1
@@ -135,7 +133,7 @@ def predicted_vs_measured(table: pd.DataFrame):
     return fig
 
 
-def network_diagram(layer_sizes: list[int], max_drawn: int = 12, input_names: list[str] | None = None):
+def network_diagram(layer_sizes, max_drawn=12, input_names=None):
     """Figure 4: the network from its real layer sizes; the input layer is drawn in full with its feature names, a larger hidden layer shows max_drawn units and its true size."""
     names_given = input_names is not None and len(input_names) == layer_sizes[0]
     fig, ax = plt.subplots(figsize=(10, 6.4) if names_given else (8, 5))
@@ -169,7 +167,7 @@ def network_diagram(layer_sizes: list[int], max_drawn: int = 12, input_names: li
     return fig
 
 
-def loss_by_epoch(train_loss: list[float], validation_loss: list[float], best_epoch: int):
+def loss_by_epoch(train_loss, validation_loss, best_epoch):
     """Figure 5: training and validation loss (MSE on standardized goodput) by epoch, with the epoch whose weights were kept."""
     fig, ax = plt.subplots(figsize=(8, 5))
     epochs = np.arange(1, len(train_loss) + 1)
@@ -187,7 +185,7 @@ def loss_by_epoch(train_loss: list[float], validation_loss: list[float], best_ep
     return fig
 
 
-def pilot_latency(rows: list[dict]):
+def pilot_latency(rows):
     """Figure 6: first-token and inter-token latency by pilot rung for both limits (P90 solid, P50 dashed); the vertical axes start at 0."""
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 5.2))
     panels = (("first_token", "First-token latency (s)"), ("inter_token", "Mean inter-token\nlatency (s)"))
@@ -212,7 +210,7 @@ def pilot_latency(rows: list[dict]):
     return fig
 
 
-def schedule_by_arm(counts: dict[str, np.ndarray], bin_seconds: float, span: float):
+def schedule_by_arm(counts, bin_seconds, span):
     """Figure 7: scheduled requests per time bin for one stretch, original arm against uniform arm (request schedule only, no server)."""
     fig, ax = plt.subplots(figsize=(8, 5))
     for arm in ("original", "uniform"):

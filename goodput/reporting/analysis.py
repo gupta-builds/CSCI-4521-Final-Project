@@ -1,8 +1,6 @@
 """The experiment question: does the better token limit change when session starts are evenly spaced?"""
-from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 
 from goodput.models import metrics
 
@@ -15,7 +13,7 @@ T_CRITICAL_95 = {
 LARGE_SAMPLE_T = 1.96  # above 30 degrees of freedom the normal value is close enough
 
 
-def t_interval(values) -> tuple[float, float, float]:
+def t_interval(values):
     """Return (mean, low, high) of a 95 percent t interval for the mean; the interval is nan with fewer than two values."""
     values = np.asarray(values, dtype=np.float64)
     mean = float(values.mean())
@@ -26,7 +24,7 @@ def t_interval(values) -> tuple[float, float, float]:
     return mean, float(mean - half_width), float(mean + half_width)
 
 
-def stretch_differences(windows: pd.DataFrame) -> pd.DataFrame:
+def stretch_differences(windows):
     """One row per (split, stretch, arm): mean window goodput at each limit and large minus small."""
     per_run = windows.groupby(["split", "stretch", "arm", "limit"])["goodput"].mean().unstack("limit")
     per_run = per_run.reindex(columns=["small", "large"]).reset_index()  # keeps both columns even if one limit has no runs at all
@@ -35,7 +33,7 @@ def stretch_differences(windows: pd.DataFrame) -> pd.DataFrame:
     return per_run
 
 
-def left_out_stretches(windows: pd.DataFrame) -> list[str]:
+def left_out_stretches(windows):
     """One line for each stretch that has windows at only one limit, so it cannot give a difference."""
     seen = windows.groupby(["split", "stretch", "arm"])["limit"].agg(lambda limits: sorted(set(limits)))
     return [f"{split} stretch {stretch} {arm}: only the {limits[0]} limit has finished" for (split, stretch, arm), limits in seen.items() if len(limits) < 2]
@@ -65,7 +63,7 @@ def interaction(differences):
     return {"n_stretches": len(wide), "mean": mean, "low": low, "high": high, "std": gap["std_gap"]}
 
 
-def flips(differences: pd.DataFrame) -> list[str]:
+def flips(differences):
     """Plain-text lines for every place where the better limit differs between arms."""
     lines = []
     summary = arm_summary(differences)
