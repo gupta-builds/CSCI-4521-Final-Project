@@ -20,6 +20,7 @@ def train_and_score(
     test: pd.DataFrame,
     use_grid: bool = True,
     extra_models: dict[str, OptionalModel] | None = None,
+    checkpoint_dir=None,
 ) -> tuple[dict, pd.DataFrame]:
     """Train the baseline, ridge and network, score them on the test windows, and return the report and a table of test predictions."""
     # use_grid False trains one network with the config defaults (dry runs); extra_models maps a name to a function of raw features (TabPFN)
@@ -32,11 +33,11 @@ def train_and_score(
     predictions["ridge"] = ridge.predict(x_test)
 
     if use_grid:
-        winner, grid_rows = fitting.grid_search(x_train, y_train, x_val, y_val)
+        winner, grid_rows = fitting.grid_search(x_train, y_train, x_val, y_val, checkpoint_dir=checkpoint_dir)
     else:
         winner = {"hidden_sizes": list(config.HIDDEN_SIZES), "learning_rate": config.LEARNING_RATE, "batch_size": config.BATCH_SIZE}
         grid_rows = []
-    networks = fitting.retrain_winner(winner, x_train, y_train, x_val, y_val)
+    networks = fitting.retrain_winner(winner, x_train, y_train, x_val, y_val, checkpoint_dir=checkpoint_dir)
     seed_maes = [metrics.mean_absolute_error(y_test, net.predict(x_test)) for net in networks]
     predictions["network"] = networks[0].predict(x_test)  # the intervals and figures use the first seed (4521)
 

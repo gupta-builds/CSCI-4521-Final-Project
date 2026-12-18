@@ -86,13 +86,15 @@ class SeedTests(unittest.TestCase):
 
 class TrainingTests(unittest.TestCase):
     def setUp(self):
+        self.checkpoints = tempfile.TemporaryDirectory()
+        self.addCleanup(self.checkpoints.cleanup)
         self.x_train, self.y_train = nonlinear_data(600, 1)
         self.x_val, self.y_val = nonlinear_data(200, 2)
         self.x_test, self.y_test = nonlinear_data(400, 3)
 
     def fit(self, **kwargs):
         model = mlp.FeedForward(4, (32, 16))
-        history = mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, **kwargs)
+        history = mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, checkpoint_dir=self.checkpoints.name, **kwargs)
         return model, history
 
     def test_learns_a_nonlinear_target_and_beats_both_references(self):
@@ -114,7 +116,7 @@ class TrainingTests(unittest.TestCase):
         x_noise, y_noise = rng.normal(size=(60, 4)), rng.normal(size=60)  # nothing to learn: validation loss soon stops improving
         x_val_noise, y_val_noise = rng.normal(size=(60, 4)), rng.normal(size=60)
         model = mlp.FeedForward(4, (64, 64))
-        history = mlp.train_network(model, x_noise, y_noise, x_val_noise, y_val_noise, learning_rate=0.01, batch_size=16, max_epochs=100, patience=5)
+        history = mlp.train_network(model, x_noise, y_noise, x_val_noise, y_val_noise, learning_rate=0.01, batch_size=16, max_epochs=100, patience=5, checkpoint_dir=self.checkpoints.name)
         self.assertLess(history.epochs_run, 100)
         self.assertEqual(history.epochs_run - history.best_epoch, 5)
 
@@ -123,7 +125,7 @@ class TrainingTests(unittest.TestCase):
         x, y = rng.normal(size=(60, 4)), rng.normal(size=60)
         xv, yv = rng.normal(size=(60, 4)), rng.normal(size=60)
         model = mlp.FeedForward(4, (64, 64))
-        history = mlp.train_network(model, x, y, xv, yv, learning_rate=0.01, batch_size=16, patience=3)
+        history = mlp.train_network(model, x, y, xv, yv, learning_rate=0.01, batch_size=16, patience=3, checkpoint_dir=self.checkpoints.name)
         restored = float(np.mean((mlp.predict_network(model, xv) - yv) ** 2))
         self.assertAlmostEqual(restored, history.validation_loss[history.best_epoch - 1], places=5)
         self.assertEqual(history.validation_loss[history.best_epoch - 1], min(history.validation_loss))
@@ -145,7 +147,6 @@ class TrainingTests(unittest.TestCase):
         self.assertAlmostEqual(restored, min(history.validation_loss), places=5)
 
     def test_two_runs_with_one_seed_use_different_files_that_are_cleaned_up(self):
-        self.assertEqual(mlp.CHECKPOINT_DIR, config.RESULTS_DIR / "checkpoints")
         names, real = [], tempfile.mkstemp
 
         def spy(*args, **kwargs):
@@ -157,7 +158,7 @@ class TrainingTests(unittest.TestCase):
             self.fit(max_epochs=1, seed=4521)
         self.assertEqual(len(set(names)), 2)
         for name in names:
-            self.assertEqual(name.parent, mlp.CHECKPOINT_DIR)
+            self.assertEqual(name.parent, Path(self.checkpoints.name))
             self.assertTrue(name.name.startswith("best_seed4521_"))
             self.assertFalse(name.exists())  # removed once the weights are back in the model
 
@@ -170,7 +171,7 @@ class TrainingTests(unittest.TestCase):
             return handle, name
         model = mlp.FeedForward(4, (8,))
         with mock.patch("tempfile.mkstemp", side_effect=spy), self.assertRaises(RuntimeError):
-            mlp.train_network(model, np.zeros((10, 3)), np.zeros(10), np.zeros((5, 3)), np.zeros(5), max_epochs=1)  # 3 features, not 4
+            mlp.train_network(model, np.zeros((10, 3)), np.zeros(10), np.zeros((5, 3)), np.zeros(5), max_epochs=1, checkpoint_dir=self.checkpoints.name)  # 3 features, not 4
         self.assertEqual(len(names), 1)
         self.assertFalse(names[0].exists())
 
@@ -186,7 +187,7 @@ class TrainingTests(unittest.TestCase):
     def train_one(self, seed, **kwargs):
         """a network built and trained with one seed, returned with its predictions"""
         model = mlp.FeedForward(4, (16, 8), seed=seed)
-        mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=seed, **kwargs)
+        mlp.train_network(model, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=seed, checkpoint_dir=self.checkpoints.name, **kwargs)
         return model, mlp.predict_network(model, self.x_test)
 
     def test_same_seed_gives_the_same_trained_weights(self):
@@ -204,9 +205,9 @@ class TrainingTests(unittest.TestCase):
         np.testing.assert_array_equal(after, alone)
         model_a = mlp.FeedForward(4, (16, 8), seed=4521)  # interleaved: build A, build and train B, then train A
         model_b = mlp.FeedForward(4, (16, 8), seed=4522)
-        mlp.train_network(model_b, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4522)
+        mlp.train_network(model_b, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4522, checkpoint_dir=self.checkpoints.name)
         torch.rand(50)  # and some unrelated use of the generator in between
-        mlp.train_network(model_a, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4521)
+        mlp.train_network(model_a, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4521, checkpoint_dir=self.checkpoints.name)
         np.testing.assert_array_equal(mlp.predict_network(model_a, self.x_test), alone)
         np.testing.assert_array_equal(mlp.predict_network(model_b, self.x_test), other_first)
 

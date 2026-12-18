@@ -14,8 +14,6 @@ from torch.utils.data import DataLoader, Dataset
 
 import config
 
-CHECKPOINT_DIR = config.RESULTS_DIR / "checkpoints"  # best weights during training; results/ is git-ignored
-
 
 class FeedForward(nn.Module):
     """Fully connected network: nn.Linear then ReLU for each hidden layer, one nn.Linear output."""
@@ -67,12 +65,13 @@ class WindowData(Dataset):
 
 
 def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LEARNING_RATE, batch_size=config.BATCH_SIZE,
-                  max_epochs=config.MAX_EPOCHS, patience=config.PATIENCE, seed=config.SEED, path=None):
+                  max_epochs=config.MAX_EPOCHS, patience=config.PATIENCE, seed=config.SEED, path=None, checkpoint_dir=None):
     """mini-batch adam on mse from a dataloader; stop after patience epochs without a better validation loss and restore the best weights"""
     temporary = path is None
     if temporary:  # a file of its own for each run, so two runs with one seed cannot overwrite each other's weights
-        CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
-        handle, name = tempfile.mkstemp(dir=CHECKPOINT_DIR, prefix="best_seed{}_".format(seed), suffix=".pt")
+        if checkpoint_dir is not None:
+            Path(checkpoint_dir).mkdir(parents=True, exist_ok=True)
+        handle, name = tempfile.mkstemp(dir=checkpoint_dir, prefix="best_seed{}_".format(seed), suffix=".pt")  # no folder given: the system temporary folder
         os.close(handle)
         path = name
     path = Path(path)

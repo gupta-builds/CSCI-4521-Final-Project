@@ -60,6 +60,7 @@ def fit_network(
     learning_rate: float = config.LEARNING_RATE,
     batch_size: int = config.BATCH_SIZE,
     seed: int = config.SEED,
+    checkpoint_dir=None,
 ) -> FittedNetwork:
     """Train one network on standardized features and standardized labels, with early stopping on validation loss."""
     feature_scaler = Standardizer().fit(train_x)  # both scalers see training rows only; the labels are scaled so one learning rate suits every run
@@ -68,22 +69,23 @@ def fit_network(
     network = FeedForward(train_x.shape[1], hidden_sizes, seed)
     history = train_network(network, feature_scaler.transform(train_x), scale_labels(train_y),
                             feature_scaler.transform(validation_x), scale_labels(validation_y),
-                            learning_rate=learning_rate, batch_size=batch_size, seed=seed)
+                            learning_rate=learning_rate, batch_size=batch_size, seed=seed, checkpoint_dir=checkpoint_dir)
     return FittedNetwork(network, feature_scaler, label_scaler, history, tuple(hidden_sizes), learning_rate, batch_size, seed)
 
 
-def grid_search(train_x, train_y, validation_x, validation_y, seed: int = config.SEED) -> tuple[dict, list[dict]]:
+def grid_search(train_x, train_y, validation_x, validation_y, seed: int = config.SEED, checkpoint_dir=None) -> tuple[dict, list[dict]]:
     """Train one network per grid setting (one seed) and return the setting with the lowest validation MAE, and every row tried."""
     rows = []
     for hidden, rate, batch in itertools.product(config.GRID_HIDDEN_SIZES, config.GRID_LEARNING_RATES, config.GRID_BATCH_SIZES):
-        fitted = fit_network(train_x, train_y, validation_x, validation_y, hidden, rate, batch, seed)
+        fitted = fit_network(train_x, train_y, validation_x, validation_y, hidden, rate, batch, seed, checkpoint_dir)
         error = mean_absolute_error(validation_y, fitted.predict(validation_x))
         rows.append({"hidden_sizes": list(hidden), "learning_rate": rate, "batch_size": batch, "validation_mae": error,
                      "best_epoch": fitted.history.best_epoch})
     return dict(min(rows, key=lambda row: row["validation_mae"])), rows  # min keeps the first of any tie
 
 
-def retrain_winner(setting: dict, train_x, train_y, validation_x, validation_y, seeds: Sequence[int] = config.FINAL_SEEDS) -> list[FittedNetwork]:
+def retrain_winner(setting: dict, train_x, train_y, validation_x, validation_y, seeds: Sequence[int] = config.FINAL_SEEDS,
+                   checkpoint_dir=None) -> list[FittedNetwork]:
     """The winning setting trained again with each seed, so the report can show how much the seed matters."""
     return [fit_network(train_x, train_y, validation_x, validation_y, tuple(setting["hidden_sizes"]), setting["learning_rate"],
-                        setting["batch_size"], seed) for seed in seeds]
+                        setting["batch_size"], seed, checkpoint_dir) for seed in seeds]

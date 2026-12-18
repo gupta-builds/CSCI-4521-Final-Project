@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -121,6 +122,13 @@ class TrainAndScoreTests(unittest.TestCase):
         self.assertIn("fake", report["models"])
         self.assertEqual(calls, [((len(train), len(FEATURE_NAMES)), (len(test), len(FEATURE_NAMES)))])  # one call, raw features
         self.assertAlmostEqual(report["models"]["fake"]["mae"], report["models"]["baseline"]["mae"])
+
+    def test_checkpoints_go_to_the_folder_that_is_given(self):
+        train, validation, test = synthetic_table("train", 1, 8), synthetic_table("validation", 2, 4), synthetic_table("test", 3, 4)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("tempfile.mkstemp", wraps=tempfile.mkstemp) as spy:
+            training.train_and_score(train, validation, test, use_grid=False, checkpoint_dir=Path(tmp) / "checkpoints")
+            self.assertEqual(len(config.FINAL_SEEDS), spy.call_count)
+            self.assertTrue(all(Path(call.kwargs["dir"]) == Path(tmp) / "checkpoints" for call in spy.call_args_list))
 
     def test_report_is_json_serialisable(self):
         train, validation, test = synthetic_table("train", 1, 8), synthetic_table("validation", 2, 4), synthetic_table("test", 3, 4)

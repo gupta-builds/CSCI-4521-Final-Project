@@ -27,7 +27,8 @@ def main() -> None:
     if args.tabpfn:
         from goodput.models.tabpfn_model import predict_tabpfn  # outside the course; imported only when asked for, so the course code never depends on it
         extra["tabpfn"] = predict_tabpfn
-    report, table = training.train_and_score(train, validation, test, use_grid=not args.no_grid, extra_models=extra)
+    report, table = training.train_and_score(train, validation, test, use_grid=not args.no_grid, extra_models=extra,
+                                            checkpoint_dir=args.results_dir / "checkpoints")
 
     out = args.results_dir / "models"
     results.write_json(out / "metrics.json", report)
