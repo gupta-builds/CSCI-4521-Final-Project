@@ -6,7 +6,7 @@ import pandas as pd
 
 from goodput.models import metrics
 
-# Two-sided 95 percent critical values of Student's t by degrees of freedom (a standard table, so no extra package is needed).
+# Outside the course: two-sided 95 percent critical values of Student's t by degrees of freedom, typed in so that no extra package is needed.
 T_CRITICAL_95 = {
     1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
     11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
