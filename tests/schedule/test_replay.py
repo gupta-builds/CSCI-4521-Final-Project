@@ -4,7 +4,8 @@ import unittest
 
 import numpy as np
 
-from goodput.data import prompts
+import config
+from goodput.data import prompts, traces
 from goodput.schedule import replay, runs
 from support.helpers import make_session, random_sessions
 from support.stub_vllm import StubVLLM
@@ -173,6 +174,26 @@ class ReplayAgainstStubTests(unittest.TestCase):
         self.assertEqual(len(logs), 3)
         self.assertTrue(all(log.ok for log in logs))
         self.assertTrue(np.all(np.diff([log.scheduled_time for log in logs]) >= 0))
+
+
+@unittest.skipUnless(config.RAW_TRACE_PATH.exists(), "TraceLab file not present")
+class RealTracePrefixTests(unittest.TestCase):
+    """The prompts sent for real sessions reuse exactly the prefix the trace recorded, which is what the prefix cache metric depends on."""
+
+    def test_each_prompt_shares_the_recorded_prefix_with_the_one_before(self):
+        sessions = traces.load_sessions(config.RAW_TRACE_PATH, max_rows=20000)[:150]
+        builder = prompts.PromptBuilder()
+        previous, checked = {}, 0
+        for item in replay.build_schedule(sessions):
+            prompt = builder.build(item.session_id, item.provider, item.round_index, item.prefix_tokens, item.new_tokens, item.is_last_call)
+            self.assertEqual(len(prompt), item.input_tokens)
+            if item.session_id in previous:
+                before = previous[item.session_id]
+                common = int(np.argmin(np.append(prompt[:len(before)] == before[:len(prompt)], False)))
+                self.assertEqual(common, min(item.prefix_tokens, len(before), len(prompt)), (item.session_id, item.round_index))
+                checked += 1
+            previous[item.session_id] = prompt
+        self.assertGreater(checked, 100)
 
 
 if __name__ == "__main__":
