@@ -30,6 +30,7 @@ class SubmitTimeTests(unittest.TestCase):
 
     def test_epoch_parses_z_suffix_as_utc(self):
         self.assertEqual(traces._epoch("1970-01-01T00:01:00.000Z"), 60.0)
+        self.assertEqual(traces._epoch("1970-01-01T00:01:00.250Z"), traces._epoch("1970-01-01T00:01:00.250+00:00"))
 
 
 class LoadSessionsTests(unittest.TestCase):

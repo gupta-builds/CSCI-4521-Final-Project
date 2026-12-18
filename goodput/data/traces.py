@@ -52,7 +52,9 @@ class Session:
 
 def _epoch(timestamp: str) -> float:
     """Parse an ISO-8601 timestamp such as 2026-01-02T03:04:05.678Z into epoch seconds."""
-    return datetime.fromisoformat(timestamp).timestamp()  # Python 3.12 accepts the trailing Z
+    if timestamp.endswith("Z"):
+        timestamp = timestamp[:-1] + "+00:00"  # Python before 3.11 cannot read a trailing Z
+    return datetime.fromisoformat(timestamp).timestamp()
 
 
 def submit_time(record: dict) -> float:
