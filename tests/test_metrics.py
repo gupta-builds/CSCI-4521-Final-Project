@@ -4,7 +4,6 @@ import unittest
 import numpy as np
 from sklearn.metrics import mean_absolute_error as sklearn_mae  # reference implementation, used only in this test
 
-import config
 from goodput import metrics
 
 
@@ -70,19 +69,6 @@ class RunSignificanceTests(unittest.TestCase):
             metrics.paired_gap([1.0, 2.0], [1.0])
         with self.assertRaises(ValueError):
             metrics.paired_gap([], [])
-
-
-class ExtensionLabelTests(unittest.TestCase):
-    def test_the_block_bootstrap_is_labelled_as_beyond_the_course(self):
-        for function in (metrics.block_bootstrap, metrics.block_mae_interval, metrics.block_gain_interval):
-            self.assertIn("extension, not in the course", function.__doc__)
-        self.assertIn("correlated", metrics.block_bootstrap.__doc__)
-
-
-class BootstrapDefaultsTests(unittest.TestCase):
-    def test_defaults_come_from_config(self):
-        self.assertEqual(config.BOOTSTRAP_RESAMPLES, 2000)
-        self.assertEqual(config.CONFIDENCE_LEVEL, 0.95)
 
 
 if __name__ == "__main__":

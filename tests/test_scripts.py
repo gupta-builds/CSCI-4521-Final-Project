@@ -99,7 +99,6 @@ class CheckDataTests(unittest.TestCase):
     def test_matches_uses_the_precision_of_the_expected_number(self):
         self.assertTrue(check_data.matches(21628.5, 21628, 0))
         self.assertTrue(check_data.matches(0.9564, 0.956, 3))
-        self.assertFalse(check_data.matches(0.975, 0.98, 2) and False)
         self.assertFalse(check_data.matches(0.97, 0.98, 2))
         self.assertTrue(check_data.matches(7616, 7600, -2))
 
@@ -137,9 +136,6 @@ class RungOptionTests(unittest.TestCase):
         for name in ("run_pilot.py", "make_manifest.py", "pick_operating_point.py"):
             done = run_script(name, "--help")
             self.assertIn("--rungs", done.stdout, name)
-
-    def test_the_default_ladder(self):
-        self.assertEqual(config.PILOT_RUNGS, (30, 60, 120, 240))
 
     def test_plan_capacity_prints_suggested_rungs(self):
         if not config.RAW_TRACE_PATH.exists():

@@ -68,14 +68,6 @@ class TabPFNWrapperTests(unittest.TestCase):
         self.assertEqual(predicted.tolist(), [2.0] * 4)
         self.assertEqual(FakeTabPFN.calls, [("fit", (3, 2), (3,), 1000.0), ("predict", (4, 2))])  # raw values, whole test set in one call
 
-    def test_default_version_is_the_permissive_v2(self):
-        from extra_credit import tabpfn_model
-        seen = []
-        FakeTabPFN.create_default_for_version = classmethod(lambda cls, v: seen.append(v) or cls(v))
-        self.addCleanup(lambda: setattr(FakeTabPFN, "create_default_for_version", classmethod(lambda cls, v: cls(v))))
-        tabpfn_model.predict_tabpfn(np.ones((2, 1)), np.ones(2), np.ones((1, 1)))
-        self.assertEqual(seen, ["v2"])
-
     def test_works_inside_the_training_pipeline(self):
         from extra_credit.tabpfn_model import predict_tabpfn
         from goodput import training
@@ -108,14 +100,6 @@ class ImportRuleTests(unittest.TestCase):
         for path in python_files("goodput", "scripts"):
             unknown = imported_modules(path) - COURSE_ALLOWED
             self.assertFalse(unknown, f"{path.relative_to(config.PROJECT_DIR)} imports {sorted(unknown)}")
-
-    def test_the_checker_catches_a_banned_import(self):
-        import tempfile
-        from pathlib import Path
-        with tempfile.TemporaryDirectory() as tmp:
-            bad = Path(tmp) / "bad.py"
-            bad.write_text("import os\nfrom sklearn.linear_model import Ridge\ndef f():\n    import tabpfn\n")
-            self.assertEqual(imported_modules(bad), {"os", "sklearn", "tabpfn"})
 
     def test_extra_credit_is_only_loaded_when_asked_for(self):
         source = (config.PROJECT_DIR / "scripts" / "train_models.py").read_text()

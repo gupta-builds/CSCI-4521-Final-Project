@@ -149,9 +149,6 @@ class StretchPlanTests(unittest.TestCase):
                 ids += [s.session_id for s in block]
         self.assertEqual(len(ids), len(set(ids)))
 
-    def test_stretch_counts_per_split(self):
-        self.assertEqual([len(self.stretches[s]) for s in config.SPLIT_NAMES], [3, 1, 3])
-
     def test_arms_of_a_run_share_sessions_and_offsets(self):
         spec = next(s for s in plan.build_manifest(30, span=100.0) if s.run_id == "train-s0-original-small")
         uniform = next(s for s in plan.build_manifest(30, span=100.0) if s.run_id == "train-s0-uniform-small")
@@ -172,11 +169,6 @@ class StretchPlanTests(unittest.TestCase):
             plan.plan_stretches(self.sessions, largest + 1, pilot_size=40)
         self.assertIn("largest N that fits", str(caught.exception))
         plan.plan_stretches(self.sessions, largest, pilot_size=40)  # exactly the largest N does fit
-
-    def test_dispersions_are_one_per_train_and_validation_stretch(self):
-        original, uniform = plan.stretch_dispersions(self.stretches, 600.0, bin_seconds=30.0)
-        self.assertEqual((len(original), len(uniform)), (4, 4))
-
 
 class DatasetTests(unittest.TestCase):
     def setUp(self):

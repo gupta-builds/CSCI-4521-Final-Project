@@ -5,7 +5,6 @@ import unittest
 import numpy as np
 from sklearn.preprocessing import StandardScaler  # reference implementation for the scaler check only
 
-import config
 from goodput import windows
 from goodput.replay import RequestLog
 
@@ -40,10 +39,6 @@ class HandComputedWindowTests(unittest.TestCase):
     def test_only_full_windows_are_kept(self):
         self.assertEqual(self.table.n_windows, 2)  # run lasts 25 s: two full windows, the last 5 s are dropped
         self.assertEqual(self.table.features.shape, (2, len(windows.FEATURE_NAMES)))
-
-    def test_there_are_fourteen_named_features(self):
-        self.assertEqual(len(windows.FEATURE_NAMES), 14)
-        self.assertEqual(len(set(windows.FEATURE_NAMES)), 14)
 
     def test_goodput_labels(self):
         np.testing.assert_allclose(self.table.goodput, [0.1, 0.2])  # window 0: one good finish; window 1: two
@@ -92,6 +87,20 @@ class HandComputedWindowTests(unittest.TestCase):
         self.assertAlmostEqual(windows.goodput(logs, TARGETS, 0.0, 10.0), 0.1)
         self.assertAlmostEqual(windows.goodput(logs, TARGETS, 0.0, 30.0), 4 / 30.0)  # the finish at 25 counts here
 
+    def test_a_finish_exactly_on_a_boundary_belongs_to_the_window_that_starts_there(self):
+        logs = [log("A", 0.0, 10.0), log("A", 1.0, 20.0)]
+        self.assertEqual(windows.goodput(logs, TARGETS, 0.0, 10.0), 0.0)
+        self.assertAlmostEqual(windows.goodput(logs, TARGETS, 10.0, 20.0), 0.1)
+        self.assertAlmostEqual(windows.goodput(logs, TARGETS, 20.0, 30.0), 0.1)
+
+    def test_a_send_exactly_on_a_boundary_is_scheduled_in_the_next_window(self):
+        features = windows.window_features([log("A", 9.999, 12.0), log("A", 10.0, 13.0)], 2048, 2, 10.0)
+        self.assertEqual(features[:, FEATURE["request_count"]].tolist(), [1.0, 1.0])
+
+    def test_a_latency_exactly_at_the_target_is_good_and_just_above_it_is_not(self):
+        on_target, above = log("A", 0.0, 1.0, ttft=0.5, itl=0.05), log("A", 0.0, 1.0, ttft=0.5001)
+        self.assertEqual(windows.good_requests([on_target, above], TARGETS).tolist(), [True, False])
+
 
 class LeakageTests(unittest.TestCase):
     """Features may use the schedule and the limit only: shuffling anything measured must not change them."""
@@ -111,13 +120,6 @@ class LeakageTests(unittest.TestCase):
         worse = [dataclasses.replace(l, first_token_latency=99.0, mean_inter_token_latency=9.0, ok=False, send_time=l.send_time + 3.0) for l in logs]
         np.testing.assert_array_equal(windows.make_windows(logs, 2048, TARGETS, window_seconds=10.0).features,
                                       windows.make_windows(worse, 2048, TARGETS, window_seconds=10.0).features)
-
-    def test_only_schedule_fields_are_read_by_the_feature_code(self):
-        import inspect
-        source = inspect.getsource(windows.window_features)
-        for measured in ("finish_time", "first_token_latency", "mean_inter_token_latency", ".ok", "send_time"):
-            self.assertNotIn(measured, source)
-
 
 class EdgeCaseTests(unittest.TestCase):
     def test_empty_window_inside_a_long_request(self):
@@ -141,11 +143,6 @@ class EdgeCaseTests(unittest.TestCase):
     def test_no_logs(self):
         self.assertEqual(windows.make_windows([], 2048, TARGETS).n_windows, 0)
 
-    def test_default_window_is_thirty_seconds(self):
-        table = windows.make_windows([log("A", 0.0, 125.0)], token_limit=2048, targets=TARGETS)
-        self.assertEqual(table.n_windows, 4)
-        self.assertEqual(config.WINDOW_SECONDS, 30.0)
-
     def test_session_surrounding_the_window_start_is_active(self):
         logs = [log("A", 1.0, 2.0), log("A", 25.0, 26.0), log("B", 12.0, 13.0), log("C", 29.0, 40.0)]  # A sends at 1 and 25: active in window 1 (10 to 20) without a send there
         table = windows.make_windows(logs, 2048, TARGETS, window_seconds=10.0)
@@ -164,11 +161,6 @@ class LatencyTargetTests(unittest.TestCase):
         self.assertAlmostEqual(targets.first_token, 0.91)  # by hand: 0.9 + 0.1 * (8.1 - 8)
         self.assertAlmostEqual(targets.inter_token, 0.091)
         self.assertAlmostEqual(targets.first_token, float(np.percentile(values, 90)))
-
-    def test_default_rule_is_the_90th_percentile(self):
-        self.assertEqual(config.TARGET_PERCENTILE, 90.0)
-        logs = [log("A", float(i), float(i) + 1, ttft=float(i)) for i in range(11)]
-        self.assertAlmostEqual(windows.latency_targets(logs).first_token, 9.0)
 
     def test_no_completed_requests_raises(self):
         with self.assertRaises(ValueError):

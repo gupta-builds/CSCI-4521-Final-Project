@@ -24,9 +24,6 @@ class UniformSessionsTests(unittest.TestCase):
         self.result = runs.uniform_sessions(self.original)
         self.by_id = {s.session_id: s for s in self.original}
 
-    def test_same_sessions(self):
-        self.assertEqual(sorted(s.session_id for s in self.result), sorted(s.session_id for s in self.original))
-
     def test_every_within_session_offset_is_kept_exactly(self):
         for new in self.result:
             old = self.by_id[new.session_id]
@@ -38,21 +35,16 @@ class UniformSessionsTests(unittest.TestCase):
             old = self.by_id[new.session_id]
             np.testing.assert_allclose(np.diff(new.call_times), np.diff(old.call_times), rtol=0, atol=1e-5)  # epoch floats lose about 2e-7 s
 
-    def test_tokens_are_kept(self):
+    def test_order_tokens_and_span_are_kept(self):
+        old_order = [s.session_id for s in sorted(self.original, key=lambda s: (s.start, s.session_id))]
+        self.assertEqual([s.session_id for s in self.result], old_order)  # same sessions, same order
         for new in self.result:
             old = self.by_id[new.session_id]
             self.assertTrue(np.array_equal(new.input_tokens, old.input_tokens))
             self.assertTrue(np.array_equal(new.output_tokens, old.output_tokens))
-
-    def test_session_order_is_kept(self):
-        old_order = [s.session_id for s in sorted(self.original, key=lambda s: (s.start, s.session_id))]
-        self.assertEqual([s.session_id for s in self.result], old_order)
-
-    def test_span_is_kept(self):
-        old = sorted(s.start for s in self.original)
-        new = [s.start for s in self.result]
-        self.assertEqual(new[0], old[0])
-        self.assertAlmostEqual(new[-1], old[-1], places=6)
+        old_starts = sorted(s.start for s in self.original)
+        self.assertEqual(self.result[0].start, old_starts[0])
+        self.assertAlmostEqual(self.result[-1].start, old_starts[-1], places=6)
 
     def test_starts_are_evenly_spaced(self):
         gaps = np.diff([s.start for s in self.result])

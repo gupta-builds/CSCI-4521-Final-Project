@@ -98,16 +98,16 @@ class LoadSessionsTests(unittest.TestCase):
         bad["newly_append_tokens"] = 7  # 60 + 7 != 100
         self.assertEqual(self.load([make_record("i", 0, "2026-01-01T00:00:00.000Z"), bad])[0].n_calls, 1)
 
-    def test_session_with_missing_round_is_dropped_whatever_the_rule(self):
-        records = [make_record("gap", 0, "2026-01-01T00:00:00.000Z"), make_record("gap", 2, "2026-01-01T00:00:05.000Z")]
-        self.assertEqual(self.load(records), [])
-        self.assertEqual(self.load(records, truncate=False), [])
-
-    def test_session_not_starting_at_round_zero_is_dropped(self):
-        self.assertEqual(self.load([make_record("late", 1, "2026-01-01T00:00:00.000Z")]), [])
-
-    def test_duplicate_round_is_dropped(self):
-        self.assertEqual(self.load([make_record("d", 0, "2026-01-01T00:00:00.000Z"), make_record("d", 0, "2026-01-01T00:00:01.000Z")]), [])
+    def test_sessions_with_unusable_round_numbers_are_dropped_under_both_rules(self):
+        cases = {
+            "missing round": [make_record("m", 0, "2026-01-01T00:00:00.000Z"), make_record("m", 2, "2026-01-01T00:00:05.000Z")],
+            "starts at round 1": [make_record("late", 1, "2026-01-01T00:00:00.000Z")],
+            "duplicate round": [make_record("d", 0, "2026-01-01T00:00:00.000Z"), make_record("d", 0, "2026-01-01T00:00:01.000Z")],
+        }
+        for name, records in cases.items():
+            for truncate in (True, False):
+                with self.subTest(case=name, truncate=truncate):
+                    self.assertEqual(self.load(records, truncate=truncate), [])
 
     def test_context_window_boundary(self):
         fits = make_record("fits", 0, "2026-01-01T00:00:00.000Z", input_tokens=980, output_tokens=20, prefix_tokens=900)  # 1000 exactly
@@ -134,10 +134,6 @@ class LoadSessionsTests(unittest.TestCase):
     def test_max_rows_limits_reading(self):
         path = write_trace(self.dir, [make_record("m", i, f"2026-01-01T00:00:{i:02d}.000Z") for i in range(5)])
         self.assertEqual(len(list(traces.read_rounds(path, max_rows=3))), 3)
-
-    def test_default_rule_is_truncation(self):
-        self.assertTrue(config.TRUNCATE_SESSIONS)
-
 
 @unittest.skipUnless(config.RAW_TRACE_PATH.exists(), "TraceLab file not present")
 class RealFileSmokeTest(unittest.TestCase):

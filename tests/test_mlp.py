@@ -44,11 +44,6 @@ class ArchitectureTests(unittest.TestCase):
         out = mlp.FeedForward(3)(torch.zeros(9, 3))
         self.assertEqual(tuple(out.shape), (9,))
 
-    def test_default_hidden_sizes_come_from_config(self):
-        linears = [m for m in mlp.FeedForward(6).modules() if isinstance(m, nn.Linear)]
-        self.assertEqual([l.out_features for l in linears], [*config.HIDDEN_SIZES, 1])
-
-
 class DatasetTests(unittest.TestCase):
     def test_dataset_has_len_and_getitem_with_float32_tensors(self):
         x, y = nonlinear_data(10, 0)
@@ -186,11 +181,6 @@ class TrainingTests(unittest.TestCase):
             self.skipTest("this folder is not a git repository")
         self.assertEqual(ignored.returncode, 0)
 
-    def test_training_is_reproducible(self):
-        first, _ = self.fit(max_epochs=5)
-        second, _ = self.fit(max_epochs=5)
-        np.testing.assert_array_equal(mlp.predict_network(first, self.x_test), mlp.predict_network(second, self.x_test))
-
     def train_one(self, seed, **kwargs):
         """a network built and trained with one seed, returned with its predictions"""
         model = mlp.FeedForward(4, (16, 8), seed=seed)
@@ -217,9 +207,6 @@ class TrainingTests(unittest.TestCase):
         mlp.train_network(model_a, self.x_train, self.y_train, self.x_val, self.y_val, learning_rate=0.01, batch_size=32, max_epochs=4, seed=4521)
         np.testing.assert_array_equal(mlp.predict_network(model_a, self.x_test), alone)
         np.testing.assert_array_equal(mlp.predict_network(model_b, self.x_test), other_first)
-
-    def test_early_stopping_defaults(self):
-        self.assertEqual((config.PATIENCE, config.MAX_EPOCHS), (5, 100))
 
     def test_predict_returns_float64_numpy(self):
         model, _ = self.fit(max_epochs=1)

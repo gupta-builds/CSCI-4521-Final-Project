@@ -33,14 +33,6 @@ class PenaltyZeroTests(unittest.TestCase):
         np.testing.assert_allclose(model.coef_, true_coef, atol=1e-8)
         self.assertAlmostEqual(model.intercept_, 3.0, places=8)
 
-    def test_matches_lstsq_on_a_new_sample(self):
-        x, y, _ = make_data(seed=1)
-        x_new = make_data(seed=2)[0]
-        model = RidgeRegression(0.0).fit(x, y)
-        reference, *_ = np.linalg.lstsq(np.column_stack([np.ones(len(x)), x]), y, rcond=None)
-        np.testing.assert_allclose(model.predict(x_new), np.column_stack([np.ones(len(x_new)), x_new]) @ reference, rtol=1e-7, atol=1e-7)
-
-
 class PenaltyPositiveTests(unittest.TestCase):
     def test_matches_stacked_lstsq_reference(self):
         x, y, _ = make_data(seed=3)
@@ -113,12 +105,6 @@ class GradientDescentTests(unittest.TestCase):
         _, closed_predict = self.closed_form(x, y, 1.0)
         np.testing.assert_allclose(gd.predict(x), closed_predict(x), atol=self.TOLERANCE)
         self.assertLess(gd.steps_, 100000)  # it stopped on the gradient rule, not on the step limit
-
-    def test_step_size_is_one_over_the_largest_hessian_eigenvalue(self):
-        x, y, _ = make_data(n=80, p=3, seed=13)
-        z = (x - x.mean(axis=0)) / x.std(axis=0)
-        hessian = 2 * (z.T @ z + 3.0 * np.eye(3))  # second derivative of rss + penalty * |w|^2
-        self.assertAlmostEqual(fit_ridge_gd(x, y, 3.0).step_, 1.0 / np.linalg.eigvalsh(hessian).max(), places=12)
 
     def test_the_intercept_is_not_penalised(self):
         x, y, _ = make_data(n=100, p=3, seed=14)

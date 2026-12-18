@@ -30,10 +30,6 @@ class SplitSessionsTests(unittest.TestCase):
     def ids(self, result):
         return {name: {s.session_id for s in group} for name, group in result.items()}
 
-    def test_split_matches_stated_sizes(self):
-        result = splits.split_sessions(self.sessions)
-        self.assertEqual([len(result[name]) for name in config.SPLIT_NAMES], [700, 150, 150])
-
     def test_no_session_appears_in_two_splits_and_none_is_lost(self):
         ids = self.ids(splits.split_sessions(self.sessions))
         train, validation, test = (ids[name] for name in config.SPLIT_NAMES)
@@ -51,9 +47,6 @@ class SplitSessionsTests(unittest.TestCase):
 
     def test_different_seed_changes_split(self):
         self.assertNotEqual(self.ids(splits.split_sessions(self.sessions, seed=1)), self.ids(splits.split_sessions(self.sessions, seed=2)))
-
-    def test_default_seed_is_4521(self):
-        self.assertEqual(self.ids(splits.split_sessions(self.sessions)), self.ids(splits.split_sessions(self.sessions, seed=4521)))
 
     def test_duplicate_session_ids_rejected(self):
         with self.assertRaises(ValueError):

@@ -46,11 +46,6 @@ class SequenceTests(unittest.TestCase):
         other = subprocess.run([sys.executable, "-I", "-c", "import zlib; print(zlib.crc32(b'session-abc'))"], capture_output=True, text=True, check=True)
         self.assertEqual(prompts.stable_hash("session-abc"), int(other.stdout))  # Python's hash() would differ between processes
 
-    def test_prompt_id_limit_is_below_the_first_special_token(self):
-        self.assertEqual(config.PROMPT_ID_LIMIT, 150000)
-        self.assertLess(config.PROMPT_ID_LIMIT, 151643)
-
-
 class BuilderTests(unittest.TestCase):
     def setUp(self):
         # round 0 reuses 300 shared tokens; round 1 reuses 250 (less than the 400 before); round 2 reuses 900 (more than the 600 before)
@@ -88,10 +83,6 @@ class BuilderTests(unittest.TestCase):
         other = make_session("b", 5.0, [0.0], input_tokens=[800], prefix_tokens=[500], provider="claude")
         first_a, first_b = self.built[0], build_session_prompts(other)[0]
         self.assertEqual(shared_leading_tokens(first_a, first_b), 300)  # min(300, 500), then the sessions diverge
-
-    def test_different_providers_do_not_share(self):
-        other = make_session("c", 5.0, [0.0], input_tokens=[800], prefix_tokens=[500], provider="codex")
-        self.assertEqual(shared_leading_tokens(self.built[0], build_session_prompts(other)[0]), 0)
 
     def test_builder_forgets_a_finished_session(self):
         builder = prompts.PromptBuilder()

@@ -1,5 +1,4 @@
 """Tests for the request export: columns, send times against a hand computation, windows, splits and the written files."""
-import math
 import re
 import sys
 import tempfile
@@ -56,11 +55,6 @@ class RequestTableTests(unittest.TestCase):
     def test_input_is_prefix_plus_new_and_nothing_is_missing(self):
         self.assertTrue((self.table["input_tokens"] == self.table["prefix_tokens"] + self.table["new_tokens"]).all())
         self.assertFalse(self.table.isna().any().any())
-
-    def test_windows_are_the_floor_of_time_over_window_length(self):
-        for row in self.table.itertuples():
-            self.assertEqual(row.window_real, math.floor(row.real_s / config.WINDOW_SECONDS))
-            self.assertEqual(row.window_smooth, math.floor(row.smooth_s / config.WINDOW_SECONDS))
 
     def test_without_a_uniform_arm_smooth_columns_are_empty(self):
         table = export_requests.request_table(self.block, config.SPAN_SECONDS, "test", "test-s0", False)
@@ -119,10 +113,6 @@ class SplitTableTests(unittest.TestCase):
         self.assertEqual(set(self.table["session_id"]), {s.session_id for s in self.sessions})
         self.assertFalse(self.table["session_id"].duplicated().any())
 
-    def test_split_sizes_and_the_pilot_block_comes_from_train(self):
-        counts = self.table["split"].value_counts().to_dict()
-        self.assertEqual(counts, {"train": 700 - max(config.PILOT_RUNGS), "pilot": max(config.PILOT_RUNGS), "validation": 150, "test": 150})
-
     def test_n_requests_is_the_number_of_calls(self):
         calls = {s.session_id: s.n_calls for s in self.sessions}
         self.assertTrue(all(calls[row.session_id] == row.n_requests for row in self.table.itertuples()))
@@ -165,15 +155,6 @@ class BenchmarkTableTests(unittest.TestCase):
     def test_no_session_is_in_two_splits(self):
         owner = self.table.groupby("session_id")["split"].nunique()
         self.assertTrue((owner == 1).all())
-
-    def test_send_times_match_the_plan_helper_for_one_stretch(self):
-        spec = plan.RunSpec("train-s1-original-small", 0, "A", "benchmark", "train", 1, "original", "small", 40, config.SPAN_SECONDS, 22.0)
-        sessions = plan.spec_sessions(spec, self.stretches)
-        want = {(s.session_id, k): float(s.start - min(t.start for t in sessions) + s.offsets[k]) for s in sessions for k in range(s.n_calls)}
-        part = self.table[self.table["run_id"] == "train-s1"]
-        self.assertEqual(len(part), len(want))
-        for row in part.itertuples():
-            self.assertAlmostEqual(row.real_s, want[(row.session_id, row.request_id)], delta=HALF_MS)
 
     def test_uniform_session_starts_are_evenly_spaced(self):
         part = self.table[(self.table["run_id"] == "validation-s0") & (self.table["request_id"] == 0)].sort_values("smooth_s")

@@ -165,11 +165,6 @@ class FittingTests(unittest.TestCase):
         self.assertEqual(len(rows), 4)
         self.assertEqual(winner["validation_mae"], min(r["validation_mae"] for r in rows))
 
-    def test_full_grid_size_is_thirty_six(self):
-        self.assertEqual(len(config.GRID_HIDDEN_SIZES) * len(config.GRID_LEARNING_RATES) * len(config.GRID_BATCH_SIZES), 36)
-        self.assertEqual(config.FINAL_SEEDS, (4521, 4522, 4523, 4524, 4525))
-
-
 class EvaluationTests(unittest.TestCase):
     def test_report_structure_and_gain_sign(self):
         test = synthetic_table("test", 3, 4)

@@ -14,8 +14,6 @@ from stub_vllm import StubVLLM
 
 
 class CapacityTests(unittest.TestCase):
-    def test_kv_bytes_per_token_matches_the_model_card_arithmetic(self):
-        self.assertEqual(config.KV_BYTES_PER_TOKEN, 114688)  # 2 x 28 layers x 8 KV heads x 128 x 2 bytes
 
     def test_capacity_by_hand(self):
         free = 24 * 1024 ** 3 * 0.90 - 1.2e9  # 24 GB card

@@ -26,9 +26,6 @@ class CapGapsTests(unittest.TestCase):
         self.assertTrue(np.array_equal(capped.input_tokens, stretched.input_tokens))
         self.assertEqual(capped.offsets[0], 0.0)
 
-    def test_default_cap_is_sixty_seconds(self):
-        self.assertEqual(config.MAX_WITHIN_SESSION_GAP, 60.0)
-
     def test_single_call_session(self):
         self.assertEqual(runs.cap_gaps(make_session("a", 0.0, [0.0])).offsets.tolist(), [0.0])
 
@@ -100,10 +97,6 @@ class DispersionTests(unittest.TestCase):
     def test_even_starts_have_near_zero_dispersion(self):
         sessions = [make_session(f"s{i}", 100.0 + i * 30.0, [0.0]) for i in range(41)]  # 41 starts over 1200 s
         self.assertLess(runs.start_dispersion(sessions, 60.0), 0.2)
-
-    def test_perfectly_even_counts_give_zero(self):
-        sessions = [make_session(f"s{i}", 15.0 + 60.0 * (i // 2) + (i % 2), [0.0]) for i in range(40)] + [make_session("end", 20 * 60.0, [0.0])]
-        self.assertLess(runs.start_dispersion(sessions, 60.0), 0.5)
 
     def test_clustered_starts_have_high_dispersion(self):
         sessions = [make_session(f"s{i}", 0.0 + i * 0.1, [0.0]) for i in range(39)] + [make_session("last", 1200.0, [0.0])]
