@@ -62,6 +62,6 @@ def decision_report(test: pd.DataFrame, predictions: Mapping[str, np.ndarray]) -
 
 
 def seed_summary(maes: Sequence[float]) -> dict:
-    """Mean and standard deviation (n - 1) of the test MAE over the seeds."""
+    """Mean, median and standard deviation (n - 1) of the test MAE over the seeds."""
     values = np.asarray(maes, dtype=np.float64)
-    return {"mean": float(values.mean()), "std": float(values.std(ddof=1)) if len(values) > 1 else 0.0, "values": [float(v) for v in values]}
+    return {"mean": float(values.mean()), "median": float(np.median(values)), "std": float(values.std(ddof=1)) if len(values) > 1 else 0.0, "values": [float(v) for v in values]}

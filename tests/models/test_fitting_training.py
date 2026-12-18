@@ -96,6 +96,9 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual((summary["mean"], summary["std"]), (2.0, 1.0))
         self.assertEqual(evaluation.seed_summary([5.0])["std"], 0.0)
 
+    def test_seed_summary_reports_the_median_seed(self):
+        self.assertEqual(evaluation.seed_summary([1.0, 9.0, 2.0, 100.0, 3.0])["median"], 3.0)  # one outlier seed moves the mean to 23 and leaves the median
+
 
 class TrainAndScoreTests(unittest.TestCase):
     def test_end_to_end_on_a_learnable_signal(self):

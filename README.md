@@ -89,6 +89,7 @@ Code under `goodput/` and `scripts/` imports only the standard library, NumPy, p
 - **Session-level split.** Splits are by session, not by user. One user holds 24.8% of the pool, so test sessions share a user with training sessions.
 - **Mild clumping.** On the real train stretches the original arm has an index of dispersion of about 1.3 to 2.0 per 60 s bin (1 is Poisson, 0 is perfectly even), so the two arms may differ little.
 - **Small data.** A few hundred windows per split and 4 to 6 test runs: the per-run spreads and the bootstrap intervals are wide, and the models may not beat the baseline by much.
+- **Active sessions use the schedule.** The feature `active_sessions` counts a session as active from its first to its last scheduled send, so it uses schedule information known before the run and not an outcome of the server.
 - **Window ids at the edge.** Window ids come from the exact scheduled time before rounding to milliseconds (see `HANDOFF.md`).
 
 ## References
