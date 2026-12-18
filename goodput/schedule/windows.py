@@ -1,13 +1,10 @@
 """Windows over a replay run: features known from the schedule, goodput labels measured, latency targets and feature scaling."""
-from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
 
 import numpy as np
 
 import config
-from goodput.schedule.replay import RequestLog
 
 # every feature comes from the schedule and the token limit, never from a measured latency, finish time or outcome
 FEATURE_NAMES = (
@@ -45,11 +42,11 @@ class Windows:
     window_index: np.ndarray
 
     @property
-    def n_windows(self) -> int:
+    def n_windows(self):
         return len(self.goodput)
 
 
-def latency_targets(pilot_logs: Sequence[RequestLog], percentile: float = config.TARGET_PERCENTILE) -> Targets:
+def latency_targets(pilot_logs, percentile=config.TARGET_PERCENTILE):
     """Targets at a percentile of the pilot's completed requests (rule fixed in config, then frozen)."""
     done = [log for log in pilot_logs if log.ok]  # failed requests have no latency
     if not done:
@@ -60,7 +57,7 @@ def latency_targets(pilot_logs: Sequence[RequestLog], percentile: float = config
     )
 
 
-def good_requests(logs: Sequence[RequestLog], targets: Targets) -> np.ndarray:
+def good_requests(logs, targets):
     """Boolean per request: completed and met both latency targets."""
     return np.array([
         log.ok and log.first_token_latency <= targets.first_token and log.mean_inter_token_latency <= targets.inter_token
@@ -68,12 +65,12 @@ def good_requests(logs: Sequence[RequestLog], targets: Targets) -> np.ndarray:
     ], dtype=bool)
 
 
-def run_duration(logs: Sequence[RequestLog]) -> float:
+def run_duration(logs):
     """Seconds from the start of the run to the last finish."""
     return max((log.finish_time for log in logs), default=0.0)
 
 
-def goodput(logs: Sequence[RequestLog], targets: Targets, start: float, end: float) -> float:
+def goodput(logs, targets, start, end):
     """Good requests that finish in [start, end), per second."""
     # a request counts in the window where it finishes, because that is when the server delivered it
     finish = np.array([log.finish_time for log in logs])
@@ -81,13 +78,13 @@ def goodput(logs: Sequence[RequestLog], targets: Targets, start: float, end: flo
     return float(count) / (end - start)
 
 
-def count_windows(logs: Sequence[RequestLog], window_seconds: float = config.WINDOW_SECONDS) -> int:
+def count_windows(logs, window_seconds=config.WINDOW_SECONDS):
     """Full windows inside the run; a partial window at the end is dropped."""
     # the run lasts until the last request finishes, so sends after the nominal 1,320 s fall in windows 44 and up and are kept
     return int(run_duration(logs) // window_seconds)
 
 
-def window_features(logs: Sequence[RequestLog], token_limit: int, n_windows: int, window_seconds: float = config.WINDOW_SECONDS) -> np.ndarray:
+def window_features(logs, token_limit, n_windows, window_seconds=config.WINDOW_SECONDS):
     """One row of features per window, from the schedule and the token limit only (no latency, finish time or outcome)."""
     features = np.zeros((n_windows, len(FEATURE_NAMES)))
     planned = np.array([log.scheduled_time for log in logs])
@@ -129,18 +126,18 @@ def window_features(logs: Sequence[RequestLog], token_limit: int, n_windows: int
     return features
 
 
-def window_goodput(logs: Sequence[RequestLog], targets: Targets, n_windows: int, window_seconds: float = config.WINDOW_SECONDS) -> np.ndarray:
+def window_goodput(logs, targets, n_windows, window_seconds=config.WINDOW_SECONDS):
     """Label of each window: good requests that finished inside it, divided by the window length."""
     return np.array([goodput(logs, targets, k * window_seconds, (k + 1) * window_seconds) for k in range(n_windows)])
 
 
 def make_windows(
-    logs: Sequence[RequestLog],
-    token_limit: int,
-    targets: Targets,
-    replay_run: int = 0,
-    window_seconds: float = config.WINDOW_SECONDS,
-) -> Windows:
+    logs,
+    token_limit,
+    targets,
+    replay_run=0,
+    window_seconds=config.WINDOW_SECONDS,
+):
     """Features and goodput label for each full, non-overlapping window inside one replay run."""
     n_windows = count_windows(logs, window_seconds)
     return Windows(
@@ -154,24 +151,24 @@ def make_windows(
 class Standardizer:
     """Scale each column by its training mean and standard deviation, so no validation or test information reaches the model."""
 
-    def __init__(self) -> None:
-        self.mean: np.ndarray | None = None
-        self.std: np.ndarray | None = None
+    def __init__(self):
+        self.mean = None
+        self.std = None
 
-    def fit(self, features: np.ndarray) -> "Standardizer":
+    def fit(self, features):
         """Learn mean and standard deviation from training values."""
         self.mean = features.mean(axis=0)
         std = features.std(axis=0)
         self.std = np.where(std == 0.0, 1.0, std)  # a constant column (for example the token limit within one run) stays at 0
         return self
 
-    def transform(self, features: np.ndarray) -> np.ndarray:
+    def transform(self, features):
         """Apply the training statistics to any split."""
         if self.mean is None or self.std is None:
             raise RuntimeError("fit the Standardizer on training features first")
         return (features - self.mean) / self.std
 
-    def inverse_transform(self, scaled: np.ndarray) -> np.ndarray:
+    def inverse_transform(self, scaled):
         """Undo transform, for example to turn standardized predictions back into requests per second."""
         if self.mean is None or self.std is None:
             raise RuntimeError("fit the Standardizer on training features first")

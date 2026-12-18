@@ -1,17 +1,13 @@
 """The experiment plan: which sessions go in which stretch, and the manifest of every run with its time estimate."""
-from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Sequence
 
 import pandas as pd
 
 import config
 from goodput.schedule import runs
 from goodput.data.splits import split_sessions
-from goodput.data.traces import Session
 
 ARMS = ("original", "uniform")
 LIMITS = ("small", "large")
@@ -39,12 +35,12 @@ class RunSpec:
     minutes: float  # estimated length
 
 
-def estimate_minutes(span: float, drain_minutes: float = config.RUN_MINUTES - config.SPAN_SECONDS / 60.0) -> float:
+def estimate_minutes(span, drain_minutes=config.RUN_MINUTES - config.SPAN_SECONDS / 60.0):
     """A run lasts its start span plus the time for the last sessions to finish."""
     return span / 60.0 + drain_minutes
 
 
-def split_available(sessions: Sequence[Session], pilot_size: int = max(config.PILOT_RUNGS)) -> dict[str, int]:
+def split_available(sessions, pilot_size=max(config.PILOT_RUNGS)):
     """Sessions in each split that stretches can use: the train split loses the pilot block."""
     parts = split_sessions(sessions)
     sizes = {name: len(parts[name]) for name in config.SPLIT_NAMES}
@@ -52,12 +48,12 @@ def split_available(sessions: Sequence[Session], pilot_size: int = max(config.PI
     return sizes
 
 
-def largest_n(available: dict[str, int]) -> int:
+def largest_n(available):
     """Largest sessions-per-stretch N that fits every split."""
     return min(runs.largest_n_that_fits(available[name], SPLIT_PLAN[name][0]) for name in config.SPLIT_NAMES)
 
 
-def plan_stretches(sessions: Sequence[Session], n_sessions: int, pilot_size: int = max(config.PILOT_RUNGS)) -> dict:
+def plan_stretches(sessions, n_sessions, pilot_size=max(config.PILOT_RUNGS)):
     """The pilot block and the stretches of each split. Raises ValueError, naming the largest N that fits, when they do not fit."""
     parts = split_sessions(sessions)
     pilot_block, train_rest = runs.reserve_pilot_block(parts["train"], pilot_size)
@@ -69,14 +65,14 @@ def plan_stretches(sessions: Sequence[Session], n_sessions: int, pilot_size: int
 
 
 def build_manifest(
-    n_sessions: int,
-    span: float = config.SPAN_SECONDS,
-    rungs: Sequence[int] = config.PILOT_RUNGS,
-    pilot_span: float = config.PILOT_SPAN_SECONDS,
-    drain_minutes: float = config.RUN_MINUTES - config.SPAN_SECONDS / 60.0,
-) -> list[RunSpec]:
+    n_sessions,
+    span=config.SPAN_SECONDS,
+    rungs=config.PILOT_RUNGS,
+    pilot_span=config.PILOT_SPAN_SECONDS,
+    drain_minutes=config.RUN_MINUTES - config.SPAN_SECONDS / 60.0,
+):
     """Every run, grouped by tier and then by limit so a server restart serves as many runs as possible."""
-    canonical: list[RunSpec] = []
+    canonical = []
     for limit in LIMITS:
         for rung in rungs:
             canonical.append(RunSpec(f"pilot-{limit}-n{rung}", 0, "A", "pilot", "train", -1, "original", limit, rung, pilot_span, pilot_span / 60.0))
@@ -90,7 +86,7 @@ def build_manifest(
     return sorted(numbered, key=lambda s: (s.tier, LIMITS.index(s.limit), s.kind != "pilot", s.replay_run))
 
 
-def tier_hours(manifest: Sequence[RunSpec], restart_minutes: float = config.SERVER_RESTART_MINUTES) -> dict[str, float]:
+def tier_hours(manifest, restart_minutes=config.SERVER_RESTART_MINUTES):
     """Estimated hours per tier: the runs plus one server start per limit."""
     hours = {}
     for tier in ("A", "B"):
@@ -100,28 +96,28 @@ def tier_hours(manifest: Sequence[RunSpec], restart_minutes: float = config.SERV
     return hours
 
 
-def expected_windows(span: float, window_seconds: float = config.WINDOW_SECONDS, drain_minutes: float = config.RUN_MINUTES - config.SPAN_SECONDS / 60.0) -> int:
+def expected_windows(span, window_seconds=config.WINDOW_SECONDS, drain_minutes=config.RUN_MINUTES - config.SPAN_SECONDS / 60.0):
     """Windows in a run: its length divided by the window length, dropping the partial window."""
     return int((span + drain_minutes * 60.0) // window_seconds)
 
 
-def spec_sessions(spec: RunSpec, plan: dict) -> list[Session]:
+def spec_sessions(spec, plan):
     """The sessions of one run, arranged for its arm (stretch sessions for a benchmark run, the first N pilot sessions for a pilot)."""
     block = plan["pilot"][:spec.n_sessions] if spec.kind == "pilot" else plan[spec.split][spec.stretch]
     return runs.make_arms(block, spec.span)[spec.arm]
 
 
-def save_manifest(path: Path, manifest: Sequence[RunSpec]) -> None:
+def save_manifest(path, manifest):
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame([dataclasses.asdict(spec) for spec in manifest]).to_csv(path, index=False)
 
 
-def load_manifest(path: Path) -> list[RunSpec]:
+def load_manifest(path):
     """Read a manifest written by save_manifest."""
     return [RunSpec(**row) for row in pd.read_csv(path).to_dict("records")]
 
 
-def stretch_dispersions(plan: dict, span: float, bin_seconds: float = config.DISPERSION_BIN_SECONDS) -> tuple[list[float], list[float]]:
+def stretch_dispersions(plan, span, bin_seconds=config.DISPERSION_BIN_SECONDS):
     """Index of dispersion of session starts in the original and the uniform arm, for every train and validation stretch."""
     original, uniform = [], []
     for split in ("train", "validation"):  # the two splits that are replayed in both arms

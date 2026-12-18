@@ -1,17 +1,14 @@
 """Replay client: send each request at its recorded time to a vLLM-style /v1/completions endpoint and log latencies."""
-from __future__ import annotations
 
 import asyncio
 import json
 import time
 from dataclasses import dataclass
-from typing import Sequence
 
 import httpx
 
 import config
 from goodput.data.prompts import PromptBuilder
-from goodput.data.traces import Session
 
 
 @dataclass(frozen=True)
@@ -43,7 +40,7 @@ class RequestLog:
     ok: bool  # measured: the request completed
 
 
-def build_schedule(sessions: Sequence[Session]) -> list[ScheduledRequest]:
+def build_schedule(sessions):
     """Every call of every session at its recorded time, measured from the earliest session start."""
     if not sessions:
         return []
@@ -60,7 +57,7 @@ def build_schedule(sessions: Sequence[Session]) -> list[ScheduledRequest]:
     return requests
 
 
-def completion_payload(request: ScheduledRequest, prompt: list[int], model: str) -> dict:
+def completion_payload(request, prompt, model):
     """JSON body for POST /v1/completions with fixed output length, streamed."""
     return {
         "model": model,
@@ -74,7 +71,7 @@ def completion_payload(request: ScheduledRequest, prompt: list[int], model: str)
     }
 
 
-def parse_stream_line(line: str) -> tuple[str, dict | None]:
+def parse_stream_line(line):
     """Classify one server-sent-events line as ('chunk', json), ('done', None) or ('skip', None)."""
     if not line.startswith("data:"):
         return "skip", None  # blank separators and comments
@@ -85,13 +82,13 @@ def parse_stream_line(line: str) -> tuple[str, dict | None]:
 
 
 async def send_request(
-    client: httpx.AsyncClient,
-    url: str,
-    request: ScheduledRequest,
-    payload: dict,
-    run_start: float,
-    scheduled_time: float,
-) -> RequestLog:
+    client,
+    url,
+    request,
+    payload,
+    run_start,
+    scheduled_time,
+):
     """Send one streamed request and measure first-token and mean inter-token latency."""
     sent = time.perf_counter()  # perf_counter: the finest clock Windows offers
     first = last = None
@@ -137,13 +134,13 @@ async def send_request(
 
 
 async def replay_async(
-    schedule: Sequence[ScheduledRequest],
-    base_url: str,
-    model: str = config.MODEL_NAME,
-    seed: int = config.SEED,
-    time_scale: float = 1.0,
-    request_timeout: float = 600.0,
-) -> list[RequestLog]:
+    schedule,
+    base_url,
+    model=config.MODEL_NAME,
+    seed=config.SEED,
+    time_scale=1.0,
+    request_timeout=600.0,
+):
     """Run one replay: wait until each request's time, send it without blocking the next, return logs in schedule order."""
     url = base_url.rstrip("/") + "/v1/completions"
     timeout = httpx.Timeout(request_timeout, connect=30.0)  # read timeout applies to each wait for a chunk
@@ -163,12 +160,12 @@ async def replay_async(
 
 
 def replay(
-    schedule: Sequence[ScheduledRequest],
-    base_url: str,
-    model: str = config.MODEL_NAME,
-    seed: int = config.SEED,
-    time_scale: float = 1.0,
-    request_timeout: float = 600.0,
-) -> list[RequestLog]:
+    schedule,
+    base_url,
+    model=config.MODEL_NAME,
+    seed=config.SEED,
+    time_scale=1.0,
+    request_timeout=600.0,
+):
     """Blocking wrapper around replay_async for scripts."""
     return asyncio.run(replay_async(schedule, base_url, model, seed, time_scale, request_timeout))
