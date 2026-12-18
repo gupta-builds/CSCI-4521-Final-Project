@@ -52,7 +52,7 @@ Columns of every request file, in order: `session_id, request_id, real_s, smooth
 
 ## 5. Who does what
 
-- **The replay client sends the requests.** `goodput/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. The client has only been tested against the stub server in `tests/stub_vllm.py`.
+- **The replay client sends the requests.** `goodput/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. The client has only been tested against the stub server in `tests/support/stub_vllm.py`.
 - **Anant** owns the data path, the schedules, and `goodput/replay.py`.
 - **Myan** runs the benchmark on the GPU, measures latency, computes goodput, fits ridge (`goodput/ridge.py`), and draws the bar chart.
 - **Back to Anant** for the neural network: the processed results, meaning each run folder's `logs.csv` and `meta.json` under `results/runs/<run_id>/`, or the window CSVs from `scripts/build_windows.py`.

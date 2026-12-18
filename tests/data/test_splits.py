@@ -3,7 +3,7 @@ import unittest
 
 import config
 from goodput import splits
-from helpers import random_sessions
+from support.helpers import random_sessions
 
 
 class SplitSizeTests(unittest.TestCase):

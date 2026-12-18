@@ -7,7 +7,7 @@ import numpy as np
 
 import config
 from goodput import prompts
-from helpers import make_session
+from support.helpers import make_session
 
 
 def shared_leading_tokens(a: np.ndarray, b: np.ndarray) -> int:

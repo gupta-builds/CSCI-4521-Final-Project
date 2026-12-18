@@ -1,6 +1,4 @@
 """Tests for the trace loader: synthetic trace files with the TraceLab schema, plus a structure-only smoke test on the real file."""
-import gzip
-import json
 import math
 import tempfile
 import unittest
@@ -10,27 +8,7 @@ import numpy as np
 
 import config
 from goodput import traces
-
-
-def make_record(session_id, round_index, first_input_time, input_tokens=100, output_tokens=20, kind="user_message",
-                extra_events=(), prefix_tokens=60, provider="claude", user="u1"):
-    """Build one TraceLab-shaped line from a few fields (all other fields are left out on purpose)."""
-    events = [{"event_type": kind, "timestamp": first_input_time, "source": "x", "content_chars": 1}] if kind else []
-    events += [{"event_type": t, "timestamp": ts, "source": "x", "content_chars": 1} for t, ts in extra_events]
-    return {
-        "session_id": session_id, "provider": provider, "user": user, "round_index": round_index, "timing_events": events,
-        "first_input_event_type": kind, "input_tokens_total": input_tokens, "prefix_tokens": prefix_tokens,
-        "newly_append_tokens": input_tokens - prefix_tokens, "output_tokens": output_tokens,
-    }
-
-
-def write_trace(directory: Path, records) -> Path:
-    """Write records as a gzipped JSONL file and return its path."""
-    path = directory / "trace.jsonl.gz"
-    with gzip.open(path, "wt", encoding="utf-8") as handle:
-        for record in records:
-            handle.write(json.dumps(record) + "\n")
-    return path
+from support.helpers import make_record, write_trace
 
 
 class SubmitTimeTests(unittest.TestCase):

@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 
 from goodput import prompts, replay, runs
-from helpers import make_session, random_sessions
-from stub_vllm import StubVLLM
+from support.helpers import make_session, random_sessions
+from support.stub_vllm import StubVLLM
 
 
 def request(session_id="a", send_time=0.0, n_in=50, n_out=5):

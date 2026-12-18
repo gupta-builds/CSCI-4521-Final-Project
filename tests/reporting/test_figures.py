@@ -10,11 +10,11 @@ import pandas as pd
 
 import config
 from goodput import analysis, figures, results
-from test_evaluation_training import synthetic_table
-from dry_run import write_synthetic_trace
+from support.helpers import synthetic_table
+from support.dry_run import write_synthetic_trace
 from goodput import training, dataset, runs, window_choice
 from goodput.replay import build_schedule
-from helpers import random_sessions
+from support.helpers import random_sessions
 
 
 def rows():

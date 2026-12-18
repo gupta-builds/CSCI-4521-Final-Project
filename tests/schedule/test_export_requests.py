@@ -11,7 +11,7 @@ import pandas as pd
 import config
 from goodput import plan, replay, runs, windows
 from goodput.replay import RequestLog
-from helpers import make_session, random_sessions
+from support.helpers import make_session, random_sessions
 
 sys.path.insert(0, str(config.PROJECT_DIR / "scripts"))
 import export_requests  # noqa: E402  (importable because the script only runs main() under __main__)

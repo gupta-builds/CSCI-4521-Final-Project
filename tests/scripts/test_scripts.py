@@ -11,7 +11,7 @@ from pathlib import Path
 import config
 from goodput import results
 from goodput.replay import RequestLog
-from test_traces import make_record, write_trace
+from support.helpers import make_record, write_trace
 
 SCRIPTS = config.PROJECT_DIR / "scripts"
 sys.path.insert(0, str(SCRIPTS))

@@ -1,5 +1,5 @@
 """End-to-end dry run of every script against the stub server and a synthetic trace; it needs no GPU and no vLLM."""
-# Usage: python tests/dry_run.py [--results-dir results/dry_run]
+# Usage: python tests/support/dry_run.py [--results-dir results/dry_run]
 # The stub answers the same way for both token limits, so the numbers only show that the plumbing works.
 # Times are compressed by --time-scale (a 60 s span replays in 60 / time-scale real seconds), and the window is shortened to match.
 import argparse
@@ -12,12 +12,12 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the project root, for config and goodput
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the tests folder, for the support package
 
 import config
 from goodput import results
-from stub_vllm import StubVLLM
+from support.stub_vllm import StubVLLM
 
 SCRIPTS = config.PROJECT_DIR / "scripts"
 

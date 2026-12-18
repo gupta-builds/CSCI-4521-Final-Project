@@ -26,14 +26,14 @@ Without the trace, the tests, the dry run and the notebook still work (they buil
 
 ```
 python -m unittest discover -s tests     # about 80 s; tests that need the trace or tabpfn skip with a message
-python tests/dry_run.py                  # every script against a stub server, about 3 minutes, writes results/dry_run
+python tests/support/dry_run.py                  # every script against a stub server, about 3 minutes, writes results/dry_run
 python scripts/check_data.py             # trace: counts next to the expected counts
 python scripts/window_check.py           # trace: 30 s against 60 s windows, from the schedule alone
 python scripts/export_requests.py        # trace: rewrites handoff/
 jupyter nbconvert --to notebook --execute final_project.ipynb   # about 3 minutes, dry-run data
 ```
 
-The dry run skips finished steps. To run it again from scratch, pass a new folder: `python tests/dry_run.py --results-dir results/dry_run_2`.
+The dry run skips finished steps. To run it again from scratch, pass a new folder: `python tests/support/dry_run.py --results-dir results/dry_run_2`.
 
 ## Run order, with a GPU
 
@@ -97,11 +97,11 @@ Steps 12 to 15 need no GPU and no server. After step 13, set `USE_REAL = True` i
 | `scripts/run_pilot.py`, `pick_operating_point.py`, `freeze_targets.py` | GPU runbook steps 4 to 7 |
 | `scripts/make_manifest.py`, `run_benchmark.py` | GPU runbook steps 8 to 11 |
 | `scripts/build_windows.py`, `train_models.py`, `analyze_experiment.py`, `make_figures.py` | runbook steps 12 to 15 (no GPU) |
-| `tests/test_*.py` | unit tests, one file per topic |
-| `tests/helpers.py`, `stub_vllm.py` | synthetic sessions; a stub server that streams like vLLM |
-| `tests/dry_run.py` | the whole pipeline against the stub and a synthetic trace |
+| `tests/<area>/test_*.py` | unit tests, grouped by purpose: `data`, `schedule`, `serving`, `models`, `reporting`, `scripts` |
+| `tests/support/helpers.py`, `stub_vllm.py` | synthetic sessions, trace records and window tables; a stub server that streams like vLLM |
+| `tests/support/dry_run.py` | the whole pipeline against the stub and a synthetic trace |
 
-Code under `goodput/` and `scripts/` imports only the standard library, NumPy, pandas, matplotlib, PyTorch and httpx; `tests/test_extra_credit.py` checks this.
+Code under `goodput/` and `scripts/` imports only the standard library, NumPy, pandas, matplotlib, PyTorch and httpx; `tests/scripts/test_imports.py` checks this.
 
 `results/` layout: `server_<limit>.json`, `pilot/`, `operating_point.json`, `targets.json`, `manifest.csv`, `plan.json`, `runs/<run_id>/{logs.csv,meta.json}`, `windows/{train,validation,test}.csv`, `models/{metrics.json,test_predictions.csv}`, `checkpoints/` (temporary best weights of a training run), `analysis.json`, `figures/`. In `metrics.json`, `run_mae_summary` and `run_gaps` hold the per-run comparison; keys ending in `_ext_block_bootstrap` hold the extension intervals.
 

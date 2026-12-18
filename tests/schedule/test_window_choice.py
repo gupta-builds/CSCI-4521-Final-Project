@@ -8,7 +8,7 @@ import numpy as np
 import config
 from goodput import window_choice
 from goodput.replay import ScheduledRequest
-from helpers import random_sessions
+from support.helpers import random_sessions
 
 
 def request(send_time):

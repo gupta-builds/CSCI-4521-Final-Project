@@ -9,8 +9,8 @@ from pathlib import Path
 import config
 from goodput import capacity, results, serving
 from goodput.replay import build_schedule
-from helpers import make_session
-from stub_vllm import StubVLLM
+from support.helpers import make_session
+from support.stub_vllm import StubVLLM
 
 
 class CapacityTests(unittest.TestCase):
