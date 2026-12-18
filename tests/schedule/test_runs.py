@@ -6,7 +6,6 @@ import numpy as np
 import config
 from goodput.schedule import runs
 from support.helpers import make_session, random_sessions
-from support.helpers import make_session, random_sessions
 
 
 class CapGapsTests(unittest.TestCase):
