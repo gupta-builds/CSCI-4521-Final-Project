@@ -30,7 +30,7 @@ python tests/support/dry_run.py                  # every script against a stub s
 python scripts/check_data.py             # trace: counts next to the expected counts
 python scripts/window_check.py           # trace: 30 s against 60 s windows, from the schedule alone
 python scripts/export_requests.py        # trace: rewrites handoff/
-jupyter nbconvert --to notebook --execute final_project.ipynb   # about 3 minutes, dry-run data
+jupyter nbconvert --to notebook --execute final_project.ipynb   # about 4 minutes, dry-run data
 ```
 
 The dry run skips finished steps. To run it again from scratch, pass a new folder: `python tests/support/dry_run.py --results-dir results/dry_run_2`.
