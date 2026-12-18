@@ -176,7 +176,3 @@ class Standardizer:
         if self.mean is None or self.std is None:
             raise RuntimeError("fit the Standardizer on training features first")
         return scaled * self.std + self.mean
-
-    def fit_transform(self, features: np.ndarray) -> np.ndarray:
-        """Fit on training values and return them scaled."""
-        return self.fit(features).transform(features)

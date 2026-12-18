@@ -189,7 +189,7 @@ class StandardizerTests(unittest.TestCase):
         np.testing.assert_allclose(scaler.transform(self.test), reference.transform(self.test), atol=1e-12)
 
     def test_training_data_has_zero_mean_and_unit_variance(self):
-        scaled = windows.Standardizer().fit_transform(self.train)
+        scaled = windows.Standardizer().fit(self.train).transform(self.train)
         np.testing.assert_allclose(scaled.mean(axis=0), 0.0, atol=1e-12)
         np.testing.assert_allclose(scaled.std(axis=0), 1.0, atol=1e-12)
 
@@ -198,11 +198,11 @@ class StandardizerTests(unittest.TestCase):
         mean_before = scaler.mean.copy()
         scaler.transform(self.test)
         self.assertTrue(np.array_equal(scaler.mean, mean_before))
-        self.assertFalse(np.allclose(windows.Standardizer().fit_transform(self.test).mean(axis=0), scaler.transform(self.test).mean(axis=0)))
+        self.assertFalse(np.allclose(windows.Standardizer().fit(self.test).transform(self.test).mean(axis=0), scaler.transform(self.test).mean(axis=0)))
 
     def test_constant_column_stays_finite(self):
         data = np.column_stack([self.train[:, 0], np.full(200, 2048.0)])
-        scaled = windows.Standardizer().fit_transform(data)
+        scaled = windows.Standardizer().fit(data).transform(data)
         self.assertTrue(np.all(np.isfinite(scaled)))
         self.assertTrue(np.all(scaled[:, 1] == 0.0))
 

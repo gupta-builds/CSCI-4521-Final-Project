@@ -45,11 +45,6 @@ class Session:
         return len(self.offsets)
 
     @property
-    def call_times(self) -> np.ndarray:
-        """Epoch seconds of each call."""
-        return self.start + self.offsets
-
-    @property
     def duration(self) -> float:
         """Seconds from the first call to the last call."""
         return float(self.offsets[-1])

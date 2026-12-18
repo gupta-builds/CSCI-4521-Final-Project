@@ -54,7 +54,6 @@ class LoadSessionsTests(unittest.TestCase):
         self.assertEqual(s.new_tokens.tolist(), [40, 50])
         self.assertEqual(s.output_tokens.tolist(), [20, 30])
         self.assertEqual((s.n_calls, s.duration), (2, 5.0))
-        np.testing.assert_allclose(s.call_times - s.start, s.offsets)
 
     def test_session_cut_at_first_call_that_does_not_fit(self):
         records = [make_record("t", 0, "2026-01-01T00:00:00.000Z"), make_record("t", 1, "2026-01-01T00:00:05.000Z"),

@@ -180,7 +180,7 @@ class UniformSessionsTests(unittest.TestCase):
     def test_within_session_gaps_in_absolute_time_match_to_float_precision(self):
         for new in self.result:
             old = self.by_id[new.session_id]
-            np.testing.assert_allclose(np.diff(new.call_times), np.diff(old.call_times), rtol=0, atol=1e-5)  # epoch floats lose about 2e-7 s
+            np.testing.assert_allclose(np.diff(new.start + new.offsets), np.diff(old.start + old.offsets), rtol=0, atol=1e-5)  # epoch floats lose about 2e-7 s
 
     def test_order_tokens_and_span_are_kept(self):
         old_order = [s.session_id for s in sorted(self.original, key=lambda s: (s.start, s.session_id))]
