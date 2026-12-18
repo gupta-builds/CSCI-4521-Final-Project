@@ -23,7 +23,7 @@ class FeedForward(nn.Module):
     def __init__(self, n_features, hidden_sizes=config.HIDDEN_SIZES, seed=config.SEED):
         """seed torch, then draw the weights of every layer"""
         super().__init__()
-        torch.manual_seed(seed)  # outside the course; seeded just before the draw, so one seed always gives the same weights
+        torch.manual_seed(seed)  # seeded just before the draw, so one seed always gives the same weights
         widths = [n_features, *hidden_sizes]
         self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])  # nn.ModuleList is outside the course; it holds a variable number of hidden layers
         self.output = nn.Linear(widths[-1], 1)
@@ -46,7 +46,6 @@ class TrainingHistory:
 
 def _to_tensor(array):
     """float32 tensor from a numpy array"""
-    # torch.from_numpy is outside the course; it avoids copying the array
     return torch.from_numpy(np.asarray(array, dtype=np.float32))
 
 
@@ -80,7 +79,7 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
     path.parent.mkdir(parents=True, exist_ok=True)
     train = WindowData(train_x, train_y)
     val = WindowData(val_x, val_y)
-    torch.manual_seed(seed)  # outside the course; the batch order of every epoch follows from this seed, so one seed always gives the same training
+    torch.manual_seed(seed)  # the batch order of every epoch follows from this seed, so one seed always gives the same training
     loader = DataLoader(train, batch_size=batch_size, shuffle=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()
@@ -96,7 +95,7 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
                 loss = loss_fn(model(x), y)
                 loss.backward()
                 optimizer.step()
-                total += loss.item() * len(x)  # item() is outside the course; weight by batch size so a short last batch does not skew the mean
+                total += loss.item() * len(x)  # weight by batch size so a short last batch does not skew the mean
             model.eval()
             with torch.no_grad():
                 validation_loss = loss_fn(model(val.x), val.y).item()
@@ -122,4 +121,4 @@ def predict_network(model: FeedForward, features: np.ndarray) -> np.ndarray:
     """Predictions as a NumPy array."""
     model.eval()
     with torch.no_grad():
-        return model(_to_tensor(features)).numpy().astype(np.float64)  # tensor.numpy() is outside the course
+        return model(_to_tensor(features)).numpy().astype(np.float64)
