@@ -75,6 +75,17 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("left out: train stretch 1", done.stdout)
 
+    def test_analyze_experiment_with_one_arm_does_not_compare_arms(self):
+        write_tables(self.root, ("train",))
+        path = dataset.windows_path(self.root, "train")
+        table = dataset.read_split(self.root, "train")
+        table[table["arm"] == "original"].to_csv(path, index=False)
+        done = run_script("analyze_experiment.py", self.root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("cannot be compared yet", done.stdout)
+        self.assertNotIn("same under both arms", done.stdout)
+        self.assertNotIn("interaction", done.stdout)
+
     def test_make_figures_draws_what_it_can_and_names_the_rest(self):
         write_tables(self.root, ("train", "validation", "test"))
         done = run_script("make_figures.py", self.root, "--trace", str(self.root / "missing.jsonl.gz"))

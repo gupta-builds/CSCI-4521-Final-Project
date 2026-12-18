@@ -40,8 +40,11 @@ def main() -> None:
     if both:
         print(f"\ninteraction (uniform difference minus original difference, {both['n_stretches']} shared stretches): "
               f"{both['mean']:+.4f} [{both['low']:+.4f}, {both['high']:+.4f}]")
-    for line in analysis.flips(differences) or ["The better limit is the same under both arms."]:
-        print(line)
+    if len(summary) < 2:
+        print(f"Only the {next(iter(summary))} arm has finished stretches, so the two arms cannot be compared yet.")
+    else:
+        for line in analysis.flips(differences) or ["The better limit is the same under both arms."]:
+            print(line)
     results.write_json(args.results_dir / "analysis.json", {"stretches": differences.to_dict("records"), "arms": summary, "interaction": both})
     print(f"\nwritten to {args.results_dir / 'analysis.json'}")
 
