@@ -20,6 +20,9 @@ def main() -> None:
     if missing:
         sys.exit(f"no window table for the {', '.join(missing)} split; run build_windows.py once at least one run of every split has finished")
     train, validation, test = (dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES)
+    empty = [name for name, table in zip(config.SPLIT_NAMES, (train, validation, test)) if table.empty]
+    if empty:
+        sys.exit(f"no windows in the {', '.join(empty)} split; run build_windows.py again once a run of every split has finished with at least one full window")
     extra = {}
     if args.tabpfn:
         from goodput.models.tabpfn_model import predict_tabpfn  # outside the course; imported only when asked for, so the course code never depends on it

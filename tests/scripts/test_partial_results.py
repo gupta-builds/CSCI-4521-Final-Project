@@ -99,8 +99,53 @@ class ScriptTests(unittest.TestCase):
         unfinished = next(s.run_id for s in benchmark if s not in finished)
         self.assertIn(unfinished, done.stdout)
         line = next(l for l in done.stdout.splitlines() if l.startswith("validation"))
-        self.assertTrue(line.endswith("0 windows: no finished run in this split, no file written"), line)
+        self.assertTrue(line.endswith("no windows: no usable run in this split has a full window, no file written"), line)
         self.assertFalse(dataset.windows_path(self.root, "validation").exists())
+
+    def finish_every_tier_a_run(self, logs, meta):
+        """Write a manifest, targets, and the same logs and meta record for every tier A benchmark run."""
+        specs = plan.build_manifest(10, span=10.0, rungs=(5,))
+        plan.save_manifest(self.root / results.MANIFEST_NAME, specs)
+        results.write_json(self.root / results.TARGETS_NAME, {"first_token": 0.5, "inter_token": 0.05})
+        runs = [s for s in specs if s.kind == "benchmark" and s.tier == "A"]
+        for spec in runs:
+            results.save_logs(results.run_log_path(self.root, spec.run_id), logs)
+            results.write_json(results.run_meta_path(self.root, spec.run_id), {"run_id": spec.run_id, **meta})
+        return runs
+
+    def test_build_windows_says_no_windows_and_train_models_stops_with_one_message(self):
+        short_run = [RequestLog("A", 1.0, 100, 50, 10, 1.0, 0.1, 0.01, 3.0, True)]  # 3 s long, so no full 10 s window
+        self.finish_every_tier_a_run(short_run, {"requests": 1, "failed": 0})
+        built = run_script("build_windows.py", self.root, "--window-seconds", "10")
+        self.assertEqual(built.returncode, 0, built.stderr)
+        self.assertIn("no windows", built.stdout)
+        self.assertEqual(dataset.missing_splits(self.root), list(config.SPLIT_NAMES))  # no header-only file was written
+        trained = run_script("train_models.py", self.root, "--no-grid")
+        self.assertNotEqual(trained.returncode, 0)
+        self.assertIn("build_windows.py", trained.stderr)
+        self.assertNotIn("Traceback", trained.stderr)
+        self.assertNotIn("Warning", trained.stderr)
+
+    def test_train_models_stops_with_one_message_on_a_table_with_no_rows(self):
+        for split in config.SPLIT_NAMES:  # header-only tables, as an earlier build_windows could have left them
+            path = dataset.windows_path(self.root, split)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            synthetic_table(split, 1, 4).iloc[:0].to_csv(path, index=False)
+        trained = run_script("train_models.py", self.root, "--no-grid")
+        self.assertNotEqual(trained.returncode, 0)
+        self.assertIn("no windows", trained.stderr)
+        self.assertNotIn("Traceback", trained.stderr)
+        self.assertNotIn("Warning", trained.stderr)
+
+    def test_build_windows_does_not_use_a_run_whose_requests_mostly_failed(self):
+        failed_run = [RequestLog("A", 1.0, 100, 50, 10, 1.0, float("nan"), float("nan"), 25.0, False)] * 5
+        runs = self.finish_every_tier_a_run(failed_run, {"requests": 5, "failed": 5})
+        done = run_script("build_windows.py", self.root, "--window-seconds", "10")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f"0 of {len([s for s in plan.load_manifest(self.root / results.MANIFEST_NAME) if s.kind == 'benchmark'])} benchmark runs are finished", done.stdout)
+        self.assertIn("too many failed requests", done.stdout)
+        self.assertIn(runs[0].run_id, done.stdout)
+        self.assertEqual(dataset.missing_splits(self.root), list(config.SPLIT_NAMES))  # nothing from those runs reached a table
 
 
 if __name__ == "__main__":

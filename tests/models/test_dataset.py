@@ -54,6 +54,24 @@ class DatasetTests(unittest.TestCase):
             self.assertEqual(dataset.features_of(table).shape[1], len(FEATURE_NAMES))
             self.assertEqual(len(dataset.goodput_of(table)), len(table))
 
+    def test_run_state_separates_unfinished_runs_from_runs_with_too_many_failed_requests(self):
+        for name, meta, expected in (("a", None, dataset.UNFINISHED), ("b", {"requests": 100, "failed": 2}, dataset.FINISHED),
+                                     ("c", {"requests": 100, "failed": 3}, dataset.TOO_MANY_FAILED), ("d", {"run_id": "d"}, dataset.FINISHED)):
+            with self.subTest(run=name):
+                if meta is not None:
+                    results.write_json(results.run_meta_path(self.dir, name), meta)
+                self.assertEqual(dataset.run_state(self.dir, name), expected)
+
+    def test_a_run_shorter_than_one_window_leaves_its_split_without_a_table(self):
+        spec = self.specs[0]
+        results.save_logs(results.run_log_path(self.dir, spec.run_id), [log("A", 1.0, 3.0)])
+        results.write_json(results.run_meta_path(self.dir, spec.run_id), {"requests": 1, "failed": 0})
+        stale = dataset.windows_path(self.dir, spec.split)
+        stale.parent.mkdir(parents=True, exist_ok=True)
+        stale.write_text("from an earlier build\n")
+        self.assertEqual(dataset.write_split_tables(self.dir, [spec], self.targets, window_seconds=10.0), {})
+        self.assertFalse(stale.exists())
+
     def test_log_round_trip_keeps_nan_and_flags(self):
         logs = [log("A", 1.0, 3.0), log("B", 2.0, 4.0, ok=False)]
         results.save_logs(self.dir / "x.csv", logs)

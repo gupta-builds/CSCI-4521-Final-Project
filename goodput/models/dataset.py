@@ -15,6 +15,7 @@ from goodput.schedule.windows import FEATURE_NAMES, Targets, make_windows
 
 LABEL_COLUMNS = ["run_id", "replay_run", "split", "stretch", "arm", "limit", "window_index"]
 TARGET_COLUMN = "goodput"
+FINISHED, UNFINISHED, TOO_MANY_FAILED = "finished", "not finished", "too many failed requests"
 
 
 def windows_path(results_dir: Path, split: str) -> Path:
@@ -39,6 +40,16 @@ def load_targets(results_dir: Path) -> Targets:
     return Targets(first_token=record["first_token"], inter_token=record["inter_token"])
 
 
+def run_state(results_dir: Path, run_id: str) -> str:
+    """UNFINISHED without a meta file, TOO_MANY_FAILED when the run's failed share is above the pilot limit, otherwise FINISHED."""
+    if not results.run_is_finished(results_dir, run_id):
+        return UNFINISHED
+    meta = results.read_json(results.run_meta_path(results_dir, run_id))
+    if meta.get("requests") and meta.get("failed", 0) / meta["requests"] > config.PILOT_MAX_FAILED:  # a run from before the benchmark script checked this
+        return TOO_MANY_FAILED
+    return FINISHED
+
+
 def run_frame(spec: RunSpec, logs: Sequence[RequestLog], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> pd.DataFrame:
     """Window rows of one finished run: its labels, the features, and the goodput."""
     table = make_windows(logs, config.TOKEN_LIMITS[spec.limit], targets, spec.replay_run, window_seconds)
@@ -52,20 +63,24 @@ def run_frame(spec: RunSpec, logs: Sequence[RequestLog], targets: Targets, windo
 
 
 def write_split_tables(results_dir: Path, specs: Sequence[RunSpec], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> dict[str, int]:
-    """Build the window CSV of every split from the finished runs; returns the number of windows written per split."""
+    """Build the window CSV of every split from the usable runs; returns the number of windows written per split (a split with none gets no file)."""
     frames: dict[str, list[pd.DataFrame]] = {name: [] for name in config.SPLIT_NAMES}
     for spec in specs:
-        if spec.kind == "benchmark" and results.run_is_finished(results_dir, spec.run_id):
+        if spec.kind == "benchmark" and run_state(results_dir, spec.run_id) == FINISHED:
             logs = results.load_logs(results.run_log_path(results_dir, spec.run_id))
-            frames[spec.split].append(run_frame(spec, logs, targets, window_seconds))
+            frame = run_frame(spec, logs, targets, window_seconds)
+            if len(frame):  # a run shorter than one window has no rows
+                frames[spec.split].append(frame)
     counts = {}
     for split, parts in frames.items():
+        path = windows_path(results_dir, split)
         if parts:
             table = pd.concat(parts, ignore_index=True)
-            path = windows_path(results_dir, split)
             path.parent.mkdir(parents=True, exist_ok=True)
             table.to_csv(path, index=False)
             counts[split] = len(table)
+        elif path.exists():
+            path.unlink()  # a table from an earlier build that this build can no longer reproduce
     return counts
 
 
