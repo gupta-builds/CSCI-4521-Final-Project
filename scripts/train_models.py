@@ -12,7 +12,7 @@ from goodput import dataset, results, training
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-grid", action="store_true", help="train one network with the default settings (dry runs only)")
-    parser.add_argument("--tabpfn", action="store_true", help="also score the zero-shot TabPFN extra-credit model (needs requirements-extra.txt)")
+    parser.add_argument("--tabpfn", action="store_true", help="also score the zero-shot TabPFN extra-credit model (needs the tabpfn line of requirements.txt)")
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)
     args = parser.parse_args()
     train, validation, test = (dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES)

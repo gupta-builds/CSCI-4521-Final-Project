@@ -86,7 +86,7 @@ class TabPFNWrapperTests(unittest.TestCase):
         self.assertIn("pred_tabpfn", table.columns)
 
 
-@unittest.skipUnless(importlib.util.find_spec("tabpfn"), "tabpfn is not installed (requirements-extra.txt)")
+@unittest.skipUnless(importlib.util.find_spec("tabpfn"), "tabpfn is not installed (last line of requirements.txt)")
 class RealTabPFNTests(unittest.TestCase):
     def test_predicts_one_value_per_row(self):
         from extra_credit.tabpfn_model import predict_tabpfn
@@ -122,9 +122,10 @@ class ImportRuleTests(unittest.TestCase):
         self.assertIn("    if args.tabpfn:\n        from extra_credit", source)  # the import sits inside the branch
         self.assertNotIn("import tabpfn", (config.PROJECT_DIR / "goodput" / "training.py").read_text())
 
-    def test_requirements_files(self):
-        self.assertIn("tabpfn", (config.PROJECT_DIR / "requirements-extra.txt").read_text())
-        self.assertNotIn("tabpfn", (config.PROJECT_DIR / "requirements.txt").read_text())
+    def test_tabpfn_is_the_last_requirement(self):
+        lines = [line for line in (config.PROJECT_DIR / "requirements.txt").read_text().splitlines() if line.strip() and not line.startswith("#")]
+        self.assertTrue(lines[-1].startswith("tabpfn"))
+        self.assertEqual(sum("tabpfn" in line for line in lines), 1)
 
 
 if __name__ == "__main__":

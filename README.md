@@ -16,8 +16,7 @@ We test whether evenly spacing the start times of coding-agent sessions changes 
 
 Run everything from this folder in the conda environment `csci-4521` (Python 3.12, numpy, pandas, matplotlib, scikit-learn, Jupyter, CPU PyTorch). Its `environment.yml` lives in the course `Code` folder, outside this repository.
 
-- `pip install -r requirements.txt` adds `httpx`, the one package that environment lacks (version 0.28.1 was used).
-- `pip install -r requirements-extra.txt` adds `tabpfn`, for the extra credit only. Nothing else imports it.
+- `pip install -r requirements.txt` adds `httpx` (version 0.28.1 was used), the one package that environment lacks, and `tabpfn`, the last line, for the extra credit only. Nothing else imports `tabpfn`; delete that line for a lighter install.
 - vLLM is needed only for the GPU runbook, on Linux or WSL 2 with CUDA. No file here installs it.
 - Tested with Python 3.12.14, numpy 2.5.3, pandas 3.0.6, matplotlib 3.11.2, scikit-learn 1.9.1, torch 2.15.0 (CPU) and httpx 0.28.1.
 
@@ -66,7 +65,7 @@ Steps 12 to 15 need no GPU and no server. After step 13, set `USE_REAL = True` i
 | `HANDOFF.md` | for Myan: window ids, token counts, splits, the files in `handoff/`, who does what, Colab start |
 | `final_project.ipynb` | the pipeline step by step on dry-run data; one switch for real results |
 | `config.py` | every number, each with its reason |
-| `requirements.txt`, `requirements-extra.txt` | `httpx`; `tabpfn` (extra credit only) |
+| `requirements.txt` | `httpx`, then `tabpfn` (extra credit only) |
 | `.gitignore`, `.gitattributes` | keeps `data/` and `results/` out; LF line endings |
 | `data/` | the trace (not in the repository) |
 | `results/` | run logs, window tables, models, figures (not in the repository, see below) |

@@ -75,7 +75,7 @@ python scripts/smoke_vllm.py
 
 The README has the rest of the runbook (pilot, operating point, targets, manifest, benchmark).
 
-- `requirements.txt` lists only `httpx`. numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment (on Colab they are normally preinstalled), and vLLM is not listed at all. Install what is missing. Nothing in this repo has been run on Colab.
+- `requirements.txt` lists `httpx` and, as its last line, `tabpfn` (extra credit; it pulls in huggingface_hub, pydantic, lightgbm, skrub and more, so delete that line for a lighter install on Colab). numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment (on Colab they are normally preinstalled), and vLLM is not listed at all. Install what is missing. Nothing in this repo has been run on Colab.
 - The server must keep running while the client runs, so on Colab start it in the background (for example `nohup bash scripts/serve_vllm.sh small > server.log 2>&1 &`) or in a second terminal. This is a suggestion and has not been tried.
 - Some tests need the real trace and skip with a message when `data/raw/` is empty. One more (real TabPFN) skips because `tabpfn` is not installed.
 - **`scripts/serve_vllm.sh` passes `--dtype bfloat16`.** Some Colab GPUs (for example a T4) may not support that. If vLLM refuses to start, change the flag in the script. Note that `config.WEIGHTS_GB` and the capacity arithmetic assume bf16 weights.
