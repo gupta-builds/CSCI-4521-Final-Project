@@ -1,15 +1,12 @@
 """Split sessions into train, validation and test sets, 70/15/15 by session, seeded."""
-from __future__ import annotations
 
-from typing import Sequence
 
 import numpy as np
 
 import config
-from goodput.data.traces import Session
 
 
-def split_sizes(n_sessions: int, fractions: Sequence[float] = config.SPLIT_FRACTIONS) -> tuple[int, int, int]:
+def split_sizes(n_sessions, fractions=config.SPLIT_FRACTIONS):
     """Sizes of the three splits: the first two are rounded, the test split takes the rest."""
     n_train = round(fractions[0] * n_sessions)
     n_validation = round(fractions[1] * n_sessions)
@@ -17,10 +14,10 @@ def split_sizes(n_sessions: int, fractions: Sequence[float] = config.SPLIT_FRACT
 
 
 def split_sessions(
-    sessions: Sequence[Session],
-    seed: int = config.SEED,
-    fractions: Sequence[float] = config.SPLIT_FRACTIONS,
-) -> dict[str, list[Session]]:
+    sessions,
+    seed=config.SEED,
+    fractions=config.SPLIT_FRACTIONS,
+):
     """Random split by session, so no session appears in two splits."""
     ids = [s.session_id for s in sessions]
     if len(set(ids)) != len(ids):

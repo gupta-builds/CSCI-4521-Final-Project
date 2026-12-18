@@ -1,13 +1,11 @@
 """Load TraceLab v0.0.2 rounds and keep the part of each session that fits the served model's context window."""
-from __future__ import annotations
 
 import gzip
 import json
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
-from typing import Iterator, NamedTuple
+from typing import NamedTuple
 
 import numpy as np
 
@@ -41,23 +39,23 @@ class Session:
     output_tokens: np.ndarray
 
     @property
-    def n_calls(self) -> int:
+    def n_calls(self):
         return len(self.offsets)
 
     @property
-    def duration(self) -> float:
+    def duration(self):
         """Seconds from the first call to the last call."""
         return float(self.offsets[-1])
 
 
-def _epoch(timestamp: str) -> float:
+def _epoch(timestamp):
     """Parse an ISO-8601 timestamp such as 2026-01-02T03:04:05.678Z into epoch seconds."""
     if timestamp.endswith("Z"):
         timestamp = timestamp[:-1] + "+00:00"  # Python before 3.11 cannot read a trailing Z
     return datetime.fromisoformat(timestamp).timestamp()
 
 
-def submit_time(record: dict) -> float:
+def submit_time(record):
     """Epoch seconds a round's request was sent: its earliest timing event, or nan when it has none."""
     events = record.get("timing_events") or []
     if not events:
@@ -67,7 +65,7 @@ def submit_time(record: dict) -> float:
     return min(_epoch(e["timestamp"]) for e in events)
 
 
-def read_rounds(path: Path = config.RAW_TRACE_PATH, max_rows: int | None = None) -> Iterator[Round]:
+def read_rounds(path=config.RAW_TRACE_PATH, max_rows=None):
     """Stream the gzipped JSONL trace one round at a time (one line is one round)."""
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         for row_number, line in enumerate(handle):
@@ -87,12 +85,12 @@ def read_rounds(path: Path = config.RAW_TRACE_PATH, max_rows: int | None = None)
             )
 
 
-def has_complete_indices(rounds: list[Round]) -> bool:
+def has_complete_indices(rounds):
     """True when round indices run 0..n-1 once each, so no call of the session is missing."""
     return sorted(r.round_index for r in rounds) == list(range(len(rounds)))
 
 
-def is_bad_call(call: Round, context_window: int) -> bool:
+def is_bad_call(call, context_window):
     """True when a call cannot be replayed: no time, a zero token count, inconsistent lengths, or too long for the model."""
     if np.isnan(call.submit_time):
         return True
@@ -103,7 +101,7 @@ def is_bad_call(call: Round, context_window: int) -> bool:
     return call.input_tokens + call.output_tokens > context_window
 
 
-def keep_replayable_calls(rounds: list[Round], context_window: int, truncate: bool = True) -> list[Round]:
+def keep_replayable_calls(rounds, context_window, truncate=True):
     """Calls of an index-complete session to keep: cut it at its first bad call, or drop the whole session if truncate is False."""
     if not has_complete_indices(rounds):
         return []
@@ -114,7 +112,7 @@ def keep_replayable_calls(rounds: list[Round], context_window: int, truncate: bo
     return ordered
 
 
-def build_session(session_id: str, rounds: list[Round]) -> Session:
+def build_session(session_id, rounds):
     """Store a session's calls in round order as offsets from the first call."""
     times = np.array([r.submit_time for r in rounds], dtype=np.float64)
     times = np.maximum.accumulate(times)  # a few sessions log a round earlier than the one before it; a call never starts before its predecessor
@@ -131,20 +129,20 @@ def build_session(session_id: str, rounds: list[Round]) -> Session:
     )
 
 
-def group_by_session(rounds: Iterator[Round]) -> dict[str, list[Round]]:
+def group_by_session(rounds):
     """Rounds collected under their session id."""
-    by_session: dict[str, list[Round]] = defaultdict(list)
+    by_session = defaultdict(list)
     for item in rounds:
         by_session[item.session_id].append(item)
     return by_session
 
 
 def load_sessions(
-    path: Path = config.RAW_TRACE_PATH,
-    context_window: int = config.CONTEXT_WINDOW,
-    max_rows: int | None = None,
-    truncate: bool = config.TRUNCATE_SESSIONS,
-) -> list[Session]:
+    path=config.RAW_TRACE_PATH,
+    context_window=config.CONTEXT_WINDOW,
+    max_rows=None,
+    truncate=config.TRUNCATE_SESSIONS,
+):
     """Sessions that fit the context window, sorted by start time then id (see keep_replayable_calls for truncate)."""
     sessions = []
     for session_id, rounds in group_by_session(read_rounds(path, max_rows)).items():
