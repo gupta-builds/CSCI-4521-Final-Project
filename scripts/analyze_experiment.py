@@ -3,8 +3,6 @@ import argparse
 import sys
 from pathlib import Path
 
-import pandas as pd
-
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
@@ -17,9 +15,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)
     args = parser.parse_args()
-    windows = pd.concat([dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES
-                         if dataset.windows_path(args.results_dir, name).exists()], ignore_index=True)
+    windows = dataset.read_available(args.results_dir)
+    if windows.empty:
+        sys.exit(f"no window tables in {args.results_dir}; run build_windows.py first")
+    for line in analysis.left_out_stretches(windows):
+        print("left out: " + line)
     differences = analysis.stretch_differences(windows)
+    if differences.empty:
+        sys.exit("no stretch has finished at both limits yet, so there is no difference to report")
     print(f"{'split':11s} {'stretch':>7s} {'arm':9s} {'small':>8s} {'large':>8s} {'large - small':>14s}   (requests per second, mean over windows)")
     for row in differences.itertuples():
         print(f"{row.split:11s} {row.stretch:>7d} {row.arm:9s} {row.small:>8.4f} {row.large:>8.4f} {row.difference:>+14.4f}")

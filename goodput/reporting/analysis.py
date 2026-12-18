@@ -35,6 +35,12 @@ def stretch_differences(windows: pd.DataFrame) -> pd.DataFrame:
     return per_run
 
 
+def left_out_stretches(windows: pd.DataFrame) -> list[str]:
+    """One line for each stretch that has windows at only one limit, so it cannot give a difference."""
+    seen = windows.groupby(["split", "stretch", "arm"])["limit"].agg(lambda limits: sorted(set(limits)))
+    return [f"{split} stretch {stretch} {arm}: only the {limits[0]} limit has finished" for (split, stretch, arm), limits in seen.items() if len(limits) < 2]
+
+
 def arm_summary(differences):
     """per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread, and a t interval"""
     summary = {}

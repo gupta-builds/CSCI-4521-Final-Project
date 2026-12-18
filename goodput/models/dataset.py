@@ -22,6 +22,17 @@ def windows_path(results_dir: Path, split: str) -> Path:
     return results_dir / "windows" / f"{split}.csv"
 
 
+def missing_splits(results_dir: Path) -> list[str]:
+    """Splits that have no window table yet."""
+    return [name for name in config.SPLIT_NAMES if not windows_path(results_dir, name).exists()]
+
+
+def read_available(results_dir: Path) -> pd.DataFrame:
+    """Window rows of every split that has a table; an empty frame when none has."""
+    tables = [read_split(results_dir, name) for name in config.SPLIT_NAMES if windows_path(results_dir, name).exists()]
+    return pd.concat(tables, ignore_index=True) if tables else pd.DataFrame()
+
+
 def load_targets(results_dir: Path) -> Targets:
     """The frozen latency targets."""
     record = results.read_json(results_dir / results.TARGETS_NAME)

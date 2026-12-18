@@ -44,20 +44,28 @@ def main() -> None:
     out = args.results_dir / "figures"
     out.mkdir(parents=True, exist_ok=True)
 
-    windows = pd.concat([dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES
-                         if dataset.windows_path(args.results_dir, name).exists()], ignore_index=True)
-    report = results.read_json(args.results_dir / "models" / "metrics.json")
-    predictions = pd.read_csv(args.results_dir / "models" / "test_predictions.csv")
-    network = report["network"]
-    drawn = {
-        "1_goodput_by_limit_and_arm": figures.goodput_by_limit_and_arm(analysis.stretch_differences(windows)),
-        "2_test_mae": figures.mae_bars(report),
-        "3_predicted_vs_measured": figures.predicted_vs_measured(predictions),
-        "4_network": figures.network_diagram(network["layer_sizes"]),
-        "5_loss_by_epoch": figures.loss_by_epoch(network["train_loss"], network["validation_loss"], network["best_epoch"]),
-        "6_pilot_latency": figures.pilot_latency(pilot.load_rows(args.results_dir)),
-        "7_schedule_by_arm": schedule_figure(args.trace, args.results_dir),
-    }
+    drawn = {}
+    windows = dataset.read_available(args.results_dir)
+    if windows.empty:
+        print("figure 1 skipped: no window tables (run build_windows.py)")
+    else:
+        drawn["1_goodput_by_limit_and_arm"] = figures.goodput_by_limit_and_arm(analysis.stretch_differences(windows))
+    metrics_path, predictions_path = args.results_dir / "models" / "metrics.json", args.results_dir / "models" / "test_predictions.csv"
+    if metrics_path.exists() and predictions_path.exists():
+        report, predictions = results.read_json(metrics_path), pd.read_csv(predictions_path)
+        network = report["network"]
+        drawn["2_test_mae"] = figures.mae_bars(report)
+        drawn["3_predicted_vs_measured"] = figures.predicted_vs_measured(predictions)
+        drawn["4_network"] = figures.network_diagram(network["layer_sizes"])
+        drawn["5_loss_by_epoch"] = figures.loss_by_epoch(network["train_loss"], network["validation_loss"], network["best_epoch"])
+    else:
+        print("figures 2 to 5 skipped: no trained models (run train_models.py)")
+    pilot_rows = pilot.load_rows(args.results_dir)
+    if pilot_rows:
+        drawn["6_pilot_latency"] = figures.pilot_latency(pilot_rows)
+    else:
+        print("figure 6 skipped: no pilot summaries")
+    drawn["7_schedule_by_arm"] = schedule_figure(args.trace, args.results_dir)
     for name, figure in drawn.items():
         if figure is None:
             continue

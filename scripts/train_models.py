@@ -16,6 +16,9 @@ def main() -> None:
     parser.add_argument("--tabpfn", action="store_true", help="also score the zero-shot TabPFN extra-credit model (needs the tabpfn line of requirements.txt)")
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)
     args = parser.parse_args()
+    missing = dataset.missing_splits(args.results_dir)
+    if missing:
+        sys.exit(f"no window table for the {', '.join(missing)} split; run build_windows.py once at least one run of every split has finished")
     train, validation, test = (dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES)
     extra = {}
     if args.tabpfn:
