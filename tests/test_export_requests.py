@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 
 import config
-from goodput import plan, runs
+from goodput import plan, replay, runs, windows
+from goodput.replay import RequestLog
 from helpers import make_session, random_sessions
 
 sys.path.insert(0, str(config.PROJECT_DIR / "scripts"))
@@ -72,11 +73,23 @@ class RequestTableTests(unittest.TestCase):
             values = self.table[col].to_numpy()
             self.assertTrue((values == np.round(values, 3)).all())
 
-    def test_window_ids_follow_the_written_times(self):
-        block = [make_session("edge", 1.7e9, [0.0, 29.9996, 30.0004, 59.9994])]  # 29.9996 rounds up to 30.000 and moves to window 1
+    def test_window_ids_come_from_the_exact_time_not_the_rounded_one(self):
+        block = [make_session("edge", 1.7e9, [0.0, 29.9996, 30.0004, 59.9994])]  # 29.9996 is written as 30.0 but is still in window 0
         table = export_requests.request_table(block, config.SPAN_SECONDS, "train", "train-s0", True)
         self.assertEqual(table["real_s"].tolist(), [0.0, 30.0, 30.0, 59.999])
-        self.assertEqual(table["window_real"].tolist(), [0, 1, 1, 1])
+        self.assertEqual(table["window_real"].tolist(), [0, 0, 1, 1])
+
+    def test_window_ids_agree_with_the_windows_code_on_every_request(self):
+        block = random_sessions(30, seed=3) + [make_session("edge", 1.7e9, [0.0, 29.9996, 30.0004, 59.9994])]
+        table = export_requests.request_table(block, config.SPAN_SECONDS, "train", "train-s0", True)
+        for arm, column, window_column in (("original", "real_s", "window_real"), ("uniform", "smooth_s", "window_smooth")):
+            logs = [RequestLog(r.session_id, r.send_time, r.input_tokens, r.new_tokens, r.output_tokens, 0.0, 0.1, 0.01, 1.0, True)
+                    for r in replay.build_schedule(runs.make_arms(block, config.SPAN_SECONDS)[arm])]
+            n_windows = int(max(log.scheduled_time for log in logs) // config.WINDOW_SECONDS) + 1
+            features = windows.window_features(logs, config.TOKEN_LIMITS["small"], n_windows)
+            counts = table[window_column].value_counts()
+            for k in range(n_windows):
+                self.assertEqual(int(features[k, windows.FEATURE_NAMES.index("request_count")]), int(counts.get(k, 0)), (arm, k))
 
     def test_round_time_removes_epoch_subtraction_noise(self):
         self.assertEqual(export_requests.round_time(3.4679999351501465), 3.468)

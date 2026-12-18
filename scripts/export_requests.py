@@ -35,16 +35,17 @@ def request_table(block, span, split, run_id, has_uniform):
     arms = runs.make_arms(block, span)
     smooth = {}  # (session, round) -> send time in the uniform arm
     if has_uniform:
-        smooth = {(r.session_id, r.round_index): round_time(r.send_time) for r in replay.build_schedule(arms["uniform"])}
+        smooth = {(r.session_id, r.round_index): r.send_time for r in replay.build_schedule(arms["uniform"])}  # exact time, rounded when the row is written
     rows = []
     for r in replay.build_schedule(arms["original"]):  # already in real send order
-        t = smooth.get((r.session_id, r.round_index))  # None when the split has no uniform arm
-        real = round_time(r.send_time)  # the window id is taken from the written time, so a reader gets the same id
+        exact = smooth.get((r.session_id, r.round_index))  # None when the split has no uniform arm
+        t = None if exact is None else round_time(exact)
+        real = round_time(r.send_time)
         rows.append({
             "session_id": r.session_id, "request_id": r.round_index, "real_s": real, "smooth_s": t,
             "input_tokens": r.input_tokens, "output_tokens": r.output_tokens, "prefix_tokens": r.prefix_tokens,
             "new_tokens": r.new_tokens, "provider": r.provider, "split": split, "run_id": run_id,
-            "window_real": window_id(real), "window_smooth": None if t is None else window_id(t),
+            "window_real": window_id(r.send_time), "window_smooth": None if exact is None else window_id(exact),  # exact time: the window rule of the analysis code
         })
     table = pd.DataFrame(rows, columns=COLUMNS)
     table["smooth_s"] = table["smooth_s"].astype("float64")  # an empty column stays numeric, written as empty cells

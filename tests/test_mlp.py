@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import torch
@@ -146,14 +147,39 @@ class TrainingTests(unittest.TestCase):
         restored = float(np.mean((mlp.predict_network(model, xv) - yv) ** 2))
         self.assertAlmostEqual(restored, min(history.validation_loss), places=5)
 
-    def test_default_file_is_under_results(self):
+    def test_two_runs_with_one_seed_use_different_files_that_are_cleaned_up(self):
         self.assertEqual(mlp.CHECKPOINT_DIR, config.RESULTS_DIR / "checkpoints")
-        self.fit(max_epochs=1, seed=4521)
-        self.assertTrue((mlp.CHECKPOINT_DIR / "best_seed4521.pt").exists())
+        names, real = [], tempfile.mkstemp
+
+        def spy(*args, **kwargs):
+            handle, name = real(*args, **kwargs)
+            names.append(Path(name))
+            return handle, name
+        with mock.patch("tempfile.mkstemp", side_effect=spy):
+            self.fit(max_epochs=1, seed=4521)
+            self.fit(max_epochs=1, seed=4521)
+        self.assertEqual(len(set(names)), 2)
+        for name in names:
+            self.assertEqual(name.parent, mlp.CHECKPOINT_DIR)
+            self.assertTrue(name.name.startswith("best_seed4521_"))
+            self.assertFalse(name.exists())  # removed once the weights are back in the model
+
+    def test_the_file_is_removed_when_training_fails(self):
+        names, real = [], tempfile.mkstemp
+
+        def spy(*args, **kwargs):
+            handle, name = real(*args, **kwargs)
+            names.append(Path(name))
+            return handle, name
+        model = mlp.FeedForward(4, (8,))
+        with mock.patch("tempfile.mkstemp", side_effect=spy), self.assertRaises(RuntimeError):
+            mlp.train_network(model, np.zeros((10, 3)), np.zeros(10), np.zeros((5, 3)), np.zeros(5), max_epochs=1)  # 3 features, not 4
+        self.assertEqual(len(names), 1)
+        self.assertFalse(names[0].exists())
 
     def test_default_file_is_ignored_by_git(self):
         try:
-            ignored = subprocess.run(["git", "check-ignore", "-q", "results/checkpoints/best_seed4521.pt"], cwd=config.PROJECT_DIR)
+            ignored = subprocess.run(["git", "check-ignore", "-q", "results/checkpoints/best_seed4521_x.pt"], cwd=config.PROJECT_DIR)
         except FileNotFoundError:
             self.skipTest("git is not installed")
         if ignored.returncode == 128:  # git's code for an error such as "not a git repository"

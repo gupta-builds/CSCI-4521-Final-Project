@@ -1,6 +1,8 @@
 """Feed-forward network in PyTorch from nn.Linear layers with ReLU, trained from scratch with Adam, MSE and early stopping."""
 from __future__ import annotations
 
+import os
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from torch.utils.data import DataLoader, Dataset
 
 import config
 
-CHECKPOINT_DIR = config.RESULTS_DIR / "checkpoints"  # best weights of the network in training; results/ is git-ignored
+CHECKPOINT_DIR = config.RESULTS_DIR / "checkpoints"  # best weights during training; results/ is git-ignored
 
 
 class FeedForward(nn.Module):
@@ -67,7 +69,13 @@ class WindowData(Dataset):
 def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LEARNING_RATE, batch_size=config.BATCH_SIZE,
                   max_epochs=config.MAX_EPOCHS, patience=config.PATIENCE, seed=config.SEED, path=None):
     """mini-batch adam on mse from a dataloader; stop after patience epochs without a better validation loss and restore the best weights"""
-    path = Path(path) if path else CHECKPOINT_DIR / "best_seed{}.pt".format(seed)  # one file per seed, rewritten by every training
+    temporary = path is None
+    if temporary:  # a file of its own for each run, so two runs with one seed cannot overwrite each other's weights
+        CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
+        handle, name = tempfile.mkstemp(dir=CHECKPOINT_DIR, prefix="best_seed{}_".format(seed), suffix=".pt")
+        os.close(handle)
+        path = name
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     train = WindowData(train_x, train_y)
     val = WindowData(val_x, val_y)
@@ -77,31 +85,35 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
     loss_fn = nn.MSELoss()
     history = TrainingHistory()
     best_loss, waited = float("inf"), 0
-    torch.save(model.state_dict(), path)  # the starting weights, in case no epoch ever improves
-    for epoch in range(1, max_epochs + 1):
-        model.train()
-        total = 0.0
-        for x, y in loader:  # one shuffled mini-batch at a time
-            optimizer.zero_grad()
-            loss = loss_fn(model(x), y)
-            loss.backward()
-            optimizer.step()
-            total += loss.item() * len(x)  # weight by batch size so a short last batch does not skew the mean
-        model.eval()
-        with torch.no_grad():
-            validation_loss = loss_fn(model(val.x), val.y).item()
-        history.train_loss.append(total / len(train))
-        history.validation_loss.append(validation_loss)
-        history.epochs_run = epoch
-        if validation_loss < best_loss:
-            best_loss, waited = validation_loss, 0
-            torch.save(model.state_dict(), path)  # the best weights so far go to disk
-            history.best_epoch = epoch
-        else:
-            waited += 1
-            if waited >= patience:
-                break
-    model.load_state_dict(torch.load(path))  # early stopping returns the best epoch, not the last
+    try:
+        torch.save(model.state_dict(), path)  # the starting weights, in case no epoch ever improves
+        for epoch in range(1, max_epochs + 1):
+            model.train()
+            total = 0.0
+            for x, y in loader:  # one shuffled mini-batch at a time
+                optimizer.zero_grad()
+                loss = loss_fn(model(x), y)
+                loss.backward()
+                optimizer.step()
+                total += loss.item() * len(x)  # weight by batch size so a short last batch does not skew the mean
+            model.eval()
+            with torch.no_grad():
+                validation_loss = loss_fn(model(val.x), val.y).item()
+            history.train_loss.append(total / len(train))
+            history.validation_loss.append(validation_loss)
+            history.epochs_run = epoch
+            if validation_loss < best_loss:
+                best_loss, waited = validation_loss, 0
+                torch.save(model.state_dict(), path)  # the best weights so far go to disk
+                history.best_epoch = epoch
+            else:
+                waited += 1
+                if waited >= patience:
+                    break
+        model.load_state_dict(torch.load(path))  # early stopping returns the best epoch, not the last
+    finally:
+        if temporary:
+            path.unlink()  # the weights are in the model now
     return history
 
 

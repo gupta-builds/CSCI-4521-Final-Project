@@ -5,7 +5,7 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 ## 1. Windows
 
 - A window is **30 seconds** (`config.WINDOW_SECONDS`).
-- Window ids start at 0 at the start of each run, and are counted separately for each arm. `window_real = floor(real_s / 30)` and `window_smooth = floor(smooth_s / 30)`, computed from the times as written in the CSV (whole milliseconds).
+- Window ids start at 0 at the start of each run, and are counted separately for each arm. `window_real = floor(real_s / 30)` and `window_smooth = floor(smooth_s / 30)`, computed from the exact scheduled time before it is rounded, which is the rule the analysis code uses. A time within half a millisecond of a multiple of 30 s could therefore differ by one from `floor(real_s / 30)`; no row in these files does.
 - A run is planned as a 1,200 s span of session starts plus about 2 minutes to drain, so 22 minutes, which is **44 windows (ids 0 to 43)**. This is the nominal number. The code counts windows from the measured length of the run (`goodput/windows.py`, `count_windows`), so a run that lasts longer has more windows.
 - Some requests are scheduled at or after 1,320 s (the start of window 44), because the last sessions keep sending after the last session starts. The request files hold these rows (the highest window id is 64):
 
@@ -17,6 +17,7 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 | pilot_requests.csv | 6,936 | 0 | empty |
 
 - The window ids in the CSV come from the scheduled send time. The goodput label of a window in `goodput/windows.py` counts the good requests that **finish** inside it.
+- A run does not stop at 1,320 s. It lasts until the last request finishes, so those late requests are kept and fall in windows 44 and up. Only the final partial window of a run is dropped.
 
 ## 2. Token counts
 

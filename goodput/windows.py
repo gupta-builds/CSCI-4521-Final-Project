@@ -82,6 +82,7 @@ def goodput(logs: Sequence[RequestLog], targets: Targets, start: float, end: flo
 
 def count_windows(logs: Sequence[RequestLog], window_seconds: float = config.WINDOW_SECONDS) -> int:
     """Full windows inside the run; a partial window at the end is dropped."""
+    # the run lasts until the last request finishes, so sends after the nominal 1,320 s fall in windows 44 and up and are kept
     return int(run_duration(logs) // window_seconds)
 
 
