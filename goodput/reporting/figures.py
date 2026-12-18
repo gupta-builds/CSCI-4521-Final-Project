@@ -70,7 +70,7 @@ def mae_bars(report: dict):
     ax.set_xticks(range(len(models)), [MODEL_LABEL.get(m, m) for m in models])
     ax.set_ylabel("Test MAE (requests per second)", color=INK)
     ax.set_title("Test error against the training-mean baseline", color=INK, loc="left", fontsize=11)
-    ax.text(0, -0.17, "Dots: MAE of single test runs. Whiskers: 95% moving-block bootstrap interval (an extension beyond the course). Lower is better.", transform=ax.transAxes, fontsize=8, color=MUTED)
+    ax.text(0, -0.17, "Dots: MAE of single test runs. Lower is better.\nWhiskers: 95% moving-block bootstrap interval (an extension beyond the course).", transform=ax.transAxes, fontsize=8, color=MUTED)
     clean_axes(ax)
     fig.tight_layout()
     return fig
