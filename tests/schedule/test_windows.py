@@ -151,6 +151,8 @@ class EdgeCaseTests(unittest.TestCase):
     def test_failed_requests_never_count_as_good(self):
         table = windows.make_windows([log("A", 0.0, 5.0, ok=False), log("A", 1.0, 11.0, ok=False)], 2048, TARGETS, window_seconds=10.0)
         self.assertEqual(table.goodput.tolist(), [0.0])
+        cut_off = RequestLog("A", 0.0, 100, 50, 10, 0.0, 0.1, 0.01, 5.0, False)  # a failure that still carries fast latencies must not count either
+        self.assertEqual(windows.window_goodput([cut_off], TARGETS, 1, window_seconds=10.0).tolist(), [0.0])
 
 
 class LatencyTargetTests(unittest.TestCase):
