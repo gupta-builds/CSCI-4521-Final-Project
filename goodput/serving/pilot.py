@@ -1,28 +1,24 @@
 """Pilot runs: summarize each rung, apply the default rule for the operating point, and print the table."""
-from __future__ import annotations
 
 import asyncio
-from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 
 import config
 from goodput.schedule import results
-from goodput.schedule.replay import RequestLog, build_schedule
+from goodput.schedule.replay import build_schedule
 from goodput.schedule.runs import make_arms
 from goodput.serving.serving import replay_with_metrics
-from goodput.data.traces import Session
 from goodput.schedule.windows import run_duration
 
 
-def percentile_of_completed(values: Sequence[float], q: float) -> float:
+def percentile_of_completed(values, q):
     """Percentile of the values, ignoring failed requests (nan); nan when none completed."""
     clean = [v for v in values if not np.isnan(v)]
     return float(np.percentile(clean, q)) if clean else float("nan")
 
 
-def summarize_rung(logs: Sequence[RequestLog], limit: str, rung: int, metrics: dict) -> dict:
+def summarize_rung(logs, limit, rung, metrics):
     """One row of the pilot table: failures, first-token and inter-token latency (P50, P90), throughput, cache measurements."""
     first_token = [log.first_token_latency for log in logs]
     inter_token = [log.mean_inter_token_latency for log in logs]
@@ -39,15 +35,15 @@ def summarize_rung(logs: Sequence[RequestLog], limit: str, rung: int, metrics: d
 
 
 def run_pilot_rung(
-    pilot_block: Sequence[Session],
-    rung: int,
-    limit: str,
-    base_url: str,
-    results_dir: Path,
-    model: str = config.MODEL_NAME,
-    span: float = config.PILOT_SPAN_SECONDS,
-    time_scale: float = 1.0,
-) -> dict:
+    pilot_block,
+    rung,
+    limit,
+    base_url,
+    results_dir,
+    model=config.MODEL_NAME,
+    span=config.PILOT_SPAN_SECONDS,
+    time_scale=1.0,
+):
     """Replay the first `rung` sessions of the reserved block at original timing; save logs and summary, and return the summary."""
     schedule = build_schedule(make_arms(pilot_block[:rung], span)["original"])
     logs, metrics = asyncio.run(replay_with_metrics(schedule, base_url, model, time_scale=time_scale))
@@ -57,13 +53,13 @@ def run_pilot_rung(
     return summary
 
 
-def load_rows(results_dir: Path) -> list[dict]:
+def load_rows(results_dir):
     """All pilot summaries on disk, sorted by limit then rung."""
     rows = [results.read_json(path) for path in (results_dir / "pilot").glob("*.json")]
     return sorted(rows, key=lambda r: (r["limit"], r["rung"]))
 
 
-def choose_rung(rows: Sequence[dict]) -> int | None:
+def choose_rung(rows):
     """The highest rung that passes the default rule, or None when no rung does."""
     # rule: at most PILOT_MAX_FAILED failed requests at every limit that was run, and a small-limit P90 first-token latency below the ceiling
     rungs = sorted({r["rung"] for r in rows})
@@ -78,18 +74,18 @@ def choose_rung(rows: Sequence[dict]) -> int | None:
     return max(qualifying) if qualifying else None
 
 
-def saturated_everywhere(rows: Sequence[dict]) -> bool:
+def saturated_everywhere(rows):
     """True when at every rung the KV cache reached 95 percent and the prefix hit rate was under 50 percent."""
     measured = [r for r in rows if r["kv_usage_max"] is not None and r["prefix_hit_rate"] is not None]
     return bool(measured) and all(r["kv_usage_max"] >= config.KV_USAGE_SATURATED and r["prefix_hit_rate"] < config.PREFIX_HIT_LOW for r in measured)
 
 
-def format_value(value, fmt: str) -> str:
+def format_value(value, fmt):
     """A number in the given format, or a dash when it is missing."""
     return "-" if value is None or (isinstance(value, float) and np.isnan(value)) else format(value, fmt)
 
 
-def format_table(rows: Sequence[dict]) -> list[str]:
+def format_table(rows):
     """The pilot table as lines of text, plus a footer when the cache is saturated everywhere."""
     lines = [f"{'limit':6s} {'rung':>5s} {'requests':>9s} {'failed %':>9s} {'ttft p50':>9s} {'ttft p90':>9s} {'itl p50':>9s} {'itl p90':>9s} {'req/s':>7s} {'prefix hit':>10s} {'kv max':>7s}"]
     for r in rows:

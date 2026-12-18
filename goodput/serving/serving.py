@@ -1,27 +1,25 @@
 """Talking to a running vLLM server: its start-up record, its /metrics page (best effort), a replay with metrics, and the smoke test."""
-from __future__ import annotations
 
 import asyncio
 import time
-from pathlib import Path
-from typing import NamedTuple, Sequence
+from typing import NamedTuple
 
 import httpx
 import numpy as np
 
 import config
 from goodput.data import prompts
-from goodput.schedule.replay import RequestLog, ScheduledRequest, completion_payload, parse_stream_line, replay_async
+from goodput.schedule.replay import ScheduledRequest, completion_payload, parse_stream_line, replay_async
 from goodput.schedule.results import read_json
 
 
-def latest_server_record(results_dir: Path) -> dict | None:
+def latest_server_record(results_dir):
     """The most recently written server record in the results folder, or None when no server was started."""
     files = sorted(results_dir.glob("server_*.json"), key=lambda p: p.stat().st_mtime)
     return read_json(files[-1]) if files else None
 
 
-def check_server_matches(results_dir: Path, limit: str) -> None:
+def check_server_matches(results_dir, limit):
     """Raise when the latest server record is not for the requested limit (so runs are never labelled with the wrong limit)."""
     record = latest_server_record(results_dir)
     if record is None:
@@ -31,7 +29,7 @@ def check_server_matches(results_dir: Path, limit: str) -> None:
                            f"but this run is for '{limit}' ({config.TOKEN_LIMITS[limit]} tokens); restart with scripts/serve_vllm.sh {limit}")
 
 
-def metric_total(text: str, name: str) -> float | None:
+def metric_total(text, name):
     """Sum of one Prometheus counter or gauge over all its labels; accepts the name with or without the _total suffix."""
     values = []
     for line in text.splitlines():
@@ -43,7 +41,7 @@ def metric_total(text: str, name: str) -> float | None:
     return sum(values) if values else None
 
 
-def parse_metrics(text: str) -> dict:
+def parse_metrics(text):
     """Prefix-cache hits and queries (counted in tokens) and KV-cache usage (0 to 1) from a /metrics page."""
     return {
         "prefix_hits": metric_total(text, "vllm:prefix_cache_hits"),
@@ -52,7 +50,7 @@ def parse_metrics(text: str) -> dict:
     }
 
 
-async def scrape_metrics(client: httpx.AsyncClient, base_url: str) -> dict | None:
+async def scrape_metrics(client, base_url):
     """One reading of /metrics; None on any failure, because metrics are best effort and never stop a run."""
     try:
         response = await client.get(base_url.rstrip("/") + "/metrics", timeout=5.0)
@@ -61,7 +59,7 @@ async def scrape_metrics(client: httpx.AsyncClient, base_url: str) -> dict | Non
         return None
 
 
-def summarize_metrics(before: dict | None, after: dict | None, kv_samples: Sequence[float]) -> dict:
+def summarize_metrics(before, after, kv_samples):
     """Prefix hit rate over the run (change in hits divided by change in queries) and KV-cache usage; None when unavailable."""
     hit_rate = None
     if before and after and None not in (before["prefix_hits"], before["prefix_queries"], after["prefix_hits"], after["prefix_queries"]):
@@ -75,18 +73,18 @@ def summarize_metrics(before: dict | None, after: dict | None, kv_samples: Seque
 
 
 async def replay_with_metrics(
-    schedule: Sequence[ScheduledRequest],
-    base_url: str,
-    model: str = config.MODEL_NAME,
-    seed: int = config.SEED,
-    time_scale: float = 1.0,
-    poll_seconds: float = 5.0,
-) -> tuple[list[RequestLog], dict]:
+    schedule,
+    base_url,
+    model=config.MODEL_NAME,
+    seed=config.SEED,
+    time_scale=1.0,
+    poll_seconds=5.0,
+):
     """Replay a run while reading /metrics before, during and after; the metrics part is best effort."""
-    kv_samples: list[float] = []
+    kv_samples = []
     stop = asyncio.Event()
 
-    async def poll(client: httpx.AsyncClient) -> None:
+    async def poll(client):
         while not stop.is_set():
             reading = await scrape_metrics(client, base_url)
             if reading and reading["kv_usage"] is not None:
@@ -115,11 +113,11 @@ class Check(NamedTuple):
     detail: str
 
 
-async def stream_once(client: httpx.AsyncClient, url: str, payload: dict) -> dict:
+async def stream_once(client, url, payload):
     """Send one streamed request; return the first-token latency, the usage block and the number of token chunks."""
     sent = time.perf_counter()
     first = None
-    usage: dict = {}
+    usage = {}
     chunks = 0
     async with client.stream("POST", url, json=payload) as response:
         response.raise_for_status()
@@ -135,18 +133,18 @@ async def stream_once(client: httpx.AsyncClient, url: str, payload: dict) -> dic
     return {"first_token_latency": first, "usage": usage, "chunks": chunks}
 
 
-def smoke_request(session_id: str, prompt_tokens: int, output_tokens: int) -> ScheduledRequest:
+def smoke_request(session_id, prompt_tokens, output_tokens):
     """A request description with no reused prefix, only used to build the payload."""
     return ScheduledRequest(session_id, "smoke", 0, True, 0.0, 0, prompt_tokens, prompt_tokens, output_tokens)
 
 
 async def run_smoke(
-    base_url: str,
-    model: str = config.MODEL_NAME,
-    prompt_tokens: int = 1200,
-    output_tokens: int = 8,
-    seed: int | None = None,
-) -> list[Check]:
+    base_url,
+    model=config.MODEL_NAME,
+    prompt_tokens=1200,
+    output_tokens=8,
+    seed=None,
+):
     """Four checks: first-token chunk, prompt length, completion length, and prefix reuse on the second request."""
     seed = int(time.time()) if seed is None else seed  # a new prefix each run, so an earlier run cannot have cached it
     url = base_url.rstrip("/") + "/v1/completions"
