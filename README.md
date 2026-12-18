@@ -25,7 +25,7 @@ Run everything from this folder in the conda environment `csci-4521` (Python 3.1
 Without the trace, the tests, the dry run and the notebook still work (they build a small synthetic trace). The commands marked "trace" need the real file.
 
 ```
-python -m unittest discover -s tests     # about 90 s; tests that need the trace skip with a message when data/raw/ is empty
+python -m unittest discover -s tests     # about 2 minutes; tests that need the trace skip with a message when data/raw/ is empty
 python tests/support/dry_run.py                  # every script against a stub server, about 3 minutes, writes results/dry_run
 python scripts/check_data.py             # trace: counts next to the expected counts
 python scripts/window_check.py           # trace: 30 s against 60 s windows, from the schedule alone
