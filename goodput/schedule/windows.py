@@ -41,8 +41,8 @@ class Windows:
     """Window table: one row per window, with its replay run for grouping and its index inside the run for pairing."""
     features: np.ndarray  # shape (n_windows, len(FEATURE_NAMES))
     goodput: np.ndarray  # good requests per second that finished in the window
-    replay_run: np.ndarray  # run id of each window
-    window_index: np.ndarray  # position of the window inside its run
+    replay_run: np.ndarray
+    window_index: np.ndarray
 
     @property
     def n_windows(self) -> int:

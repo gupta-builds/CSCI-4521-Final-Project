@@ -19,11 +19,11 @@ class ScheduledRequest:
     """One request to send: which call of which session, when (seconds after the run starts), and how long."""
     session_id: str
     provider: str
-    round_index: int  # position of the call in its session
+    round_index: int
     is_last_call: bool
     send_time: float
-    prefix_tokens: int  # reused part of the prompt
-    new_tokens: int  # new part of the prompt
+    prefix_tokens: int
+    new_tokens: int
     input_tokens: int  # prompt length, prefix_tokens + new_tokens
     output_tokens: int
 

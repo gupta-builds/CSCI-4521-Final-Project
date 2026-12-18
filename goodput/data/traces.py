@@ -21,7 +21,7 @@ class Round(NamedTuple):
     user: str  # pseudonymous user id
     round_index: int
     submit_time: float  # epoch seconds; nan when the round has no timing events
-    input_tokens: int  # prompt length
+    input_tokens: int
     prefix_tokens: int  # part of the prompt reused from earlier calls
     new_tokens: int  # part of the prompt that is new (newly_append_tokens in the trace)
     output_tokens: int
@@ -35,10 +35,10 @@ class Session:
     user: str
     start: float  # epoch seconds of the first call
     offsets: np.ndarray  # seconds after start for each call, non-decreasing, offsets[0] == 0
-    input_tokens: np.ndarray  # prompt length of each call
-    prefix_tokens: np.ndarray  # reused part of each prompt
-    new_tokens: np.ndarray  # new part of each prompt
-    output_tokens: np.ndarray  # generated length of each call
+    input_tokens: np.ndarray
+    prefix_tokens: np.ndarray
+    new_tokens: np.ndarray
+    output_tokens: np.ndarray
 
     @property
     def n_calls(self) -> int:
