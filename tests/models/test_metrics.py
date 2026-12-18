@@ -9,7 +9,7 @@ from goodput.models import metrics
 
 
 class MaeTests(unittest.TestCase):
-    def test_hand_computed(self):
+    def test_mae_of_a_small_case_by_hand(self):
         self.assertEqual(metrics.mean_absolute_error([1.0, 2.0, 3.0], [2.0, 2.0, 5.0]), 1.0)  # (1 + 0 + 2) / 3
 
     def test_matches_sklearn(self):
@@ -143,7 +143,7 @@ class DecisionTests(unittest.TestCase):
         accuracy, regret = metrics.decision_scores([1.0], [1.0], [2.0], [2.0])
         self.assertEqual((accuracy, regret), (1.0, 0.0))
 
-    def test_empty_raises(self):
+    def test_decision_scores_reject_no_windows(self):
         with self.assertRaises(ValueError):
             metrics.decision_scores([], [], [], [])
 

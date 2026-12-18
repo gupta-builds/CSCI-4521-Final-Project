@@ -140,7 +140,7 @@ class EdgeCaseTests(unittest.TestCase):
         self.assertEqual(table.n_windows, 0)
         self.assertEqual(table.features.shape, (0, len(windows.FEATURE_NAMES)))
 
-    def test_no_logs(self):
+    def test_a_run_with_no_requests_gives_no_windows(self):
         self.assertEqual(windows.make_windows([], 2048, TARGETS).n_windows, 0)
 
     def test_session_surrounding_the_window_start_is_active(self):

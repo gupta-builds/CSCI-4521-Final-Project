@@ -56,9 +56,11 @@ class BuilderTests(unittest.TestCase):
     def test_length_equals_recorded_input_tokens(self):
         self.assertEqual([len(p) for p in self.built], [400, 600, 1000, 1200])
 
-    def test_ids_are_in_range(self):
+    def test_ids_stay_below_the_first_special_token_of_the_model(self):
+        first_special_token = 151643  # the model's end-of-text token; an id at or above it would be read as a control token
         for p in self.built:
-            self.assertTrue(p.min() >= 0 and p.max() < config.PROMPT_ID_LIMIT)
+            self.assertTrue(p.min() >= 0 and p.max() < min(config.PROMPT_ID_LIMIT, first_special_token))
+        self.assertLessEqual(config.PROMPT_ID_LIMIT, first_special_token)
 
     def test_same_seed_same_ids(self):
         again = build_session_prompts(self.session)

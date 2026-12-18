@@ -16,7 +16,10 @@ class ManifestTests(unittest.TestCase):
 
     def test_counts_by_tier_and_kind(self):
         self.assertEqual(len(self.manifest), 30)
-        tier = lambda t, kind=None: [s for s in self.manifest if s.tier == t and (kind is None or s.kind == kind)]
+
+        def tier(name, kind=None):
+            return [s for s in self.manifest if s.tier == name and (kind is None or s.kind == kind)]
+
         self.assertEqual((len(tier("A")), len(tier("A", "pilot")), len(tier("B"))), (24, 8, 6))
         self.assertEqual(len([s for s in self.manifest if s.split == "train" and s.kind == "benchmark"]), 12)  # 3 stretches x 2 arms x 2 limits
         self.assertEqual(len([s for s in self.manifest if s.split == "validation"]), 4)
@@ -39,14 +42,14 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(len({s.replay_run for s in self.manifest}), 30)  # every run has its own id
         self.assertEqual(len({s.run_id for s in self.manifest}), 30)
 
-    def test_estimates(self):
+    def test_run_lengths_and_hours_per_tier(self):
         benchmark = [s for s in self.manifest if s.kind == "benchmark"]
         self.assertTrue(all(s.minutes == 22.0 for s in benchmark))
         self.assertTrue(all(s.minutes == 10.0 for s in self.manifest if s.kind == "pilot"))
         hours = plan.tier_hours(self.manifest)
         self.assertAlmostEqual(hours["A"], (8 * 10 + 16 * 22 + 2 * 3) / 60)  # 7.3 hours
         self.assertAlmostEqual(hours["B"], (6 * 22 + 2 * 3) / 60)  # 2.3 hours
-        self.assertEqual(plan.expected_windows(1200.0), 44)
+        self.assertEqual(plan.expected_windows(config.SPAN_SECONDS), config.TARGET_WINDOWS_PER_RUN)  # the two numbers in config must agree
 
     def test_csv_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:

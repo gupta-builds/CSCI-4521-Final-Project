@@ -31,7 +31,7 @@ class ScheduleTests(unittest.TestCase):
         sessions = random_sessions(50, seed=2)
         self.assertEqual(len(replay.build_schedule(sessions)), sum(s.n_calls for s in sessions))
 
-    def test_empty(self):
+    def test_no_sessions_give_an_empty_schedule(self):
         self.assertEqual(replay.build_schedule([]), [])
 
     def test_uniform_timing_changes_only_session_overlap(self):
@@ -61,7 +61,7 @@ class PayloadTests(unittest.TestCase):
 
 
 class ParseTests(unittest.TestCase):
-    def test_lines(self):
+    def test_stream_lines_are_classified_as_skip_done_or_chunk(self):
         self.assertEqual(replay.parse_stream_line(""), ("skip", None))
         self.assertEqual(replay.parse_stream_line(": keep-alive"), ("skip", None))
         self.assertEqual(replay.parse_stream_line("data: [DONE]"), ("done", None))

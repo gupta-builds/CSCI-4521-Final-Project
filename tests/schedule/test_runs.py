@@ -55,7 +55,7 @@ class RescaleStartsTests(unittest.TestCase):
         out = runs.rescale_starts(self.sessions([7.0, 7.0, 7.0]), span=1200.0)
         self.assertEqual([s.start for s in out], [7.0, 7.0, 7.0])
 
-    def test_empty(self):
+    def test_no_sessions_give_no_starts(self):
         self.assertEqual(runs.rescale_starts([]), [])
 
 
@@ -208,7 +208,7 @@ class UniformSessionsTests(unittest.TestCase):
         runs.uniform_sessions(self.original)
         self.assertEqual([s.start for s in self.original], before)
 
-    def test_empty_and_single(self):
+    def test_no_sessions_give_none_and_one_session_keeps_its_start(self):
         self.assertEqual(runs.uniform_sessions([]), [])
         one = make_session("a", 5.0, [0.0, 1.0])
         self.assertEqual(runs.uniform_sessions([one])[0].start, 5.0)
