@@ -64,7 +64,6 @@ VALIDATION_STRETCHES = 1
 TEST_STRETCHES = 3
 TIER_A_TRAIN, TIER_A_VALIDATION, TIER_A_TEST = 2, 1, 2  # tier B adds the third train and third test stretch
 SERVER_RESTART_MINUTES = 3.0  # model load time, an assumption to check on the GPU machine
-PILOT_RUN_MINUTES = 10.0
 
 # ---- Models ----
 RIDGE_PENALTIES = tuple(10.0 ** (k / 2) for k in range(-6, 7))  # logspace(-3, 3, 13) written out

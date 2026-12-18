@@ -152,18 +152,6 @@ def make_windows(
     )
 
 
-def concatenate_windows(parts: Sequence[Windows]) -> Windows:
-    """Stack window tables from several replay runs (each keeps its own run ids and window indices)."""
-    if not parts:
-        return Windows(np.zeros((0, len(FEATURE_NAMES))), np.zeros(0), np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64))
-    return Windows(
-        np.concatenate([p.features for p in parts]),
-        np.concatenate([p.goodput for p in parts]),
-        np.concatenate([p.replay_run for p in parts]),
-        np.concatenate([p.window_index for p in parts]),
-    )
-
-
 class Standardizer:
     """Scale each column by its training mean and standard deviation, so no validation or test information reaches the model."""
 

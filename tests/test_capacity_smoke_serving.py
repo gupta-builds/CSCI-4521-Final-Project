@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import config
-from goodput import capacity, results, serving, smoke
+from goodput import capacity, results, serving
 from goodput.replay import build_schedule
 from helpers import make_session
 from stub_vllm import StubVLLM
@@ -52,7 +52,7 @@ class CapacityTests(unittest.TestCase):
 class SmokeTests(unittest.TestCase):
     def run_smoke(self, **stub_options):
         with StubVLLM(first_token_delay=0.02, inter_token_delay=0.002, track_cache=True, **stub_options) as stub:
-            return asyncio.run(smoke.run_smoke(stub.url, "m", prompt_tokens=240, output_tokens=5, seed=1))
+            return asyncio.run(serving.run_smoke(stub.url, "m", prompt_tokens=240, output_tokens=5, seed=1))
 
     def test_all_checks_pass_with_cached_token_counts(self):
         checks = self.run_smoke(prompt_details=True)
@@ -67,7 +67,7 @@ class SmokeTests(unittest.TestCase):
 
     def test_wrong_prompt_length_in_usage_is_caught(self):
         with StubVLLM(send_usage=False) as stub:
-            checks = asyncio.run(smoke.run_smoke(stub.url, "m", prompt_tokens=100, output_tokens=3, seed=2))
+            checks = asyncio.run(serving.run_smoke(stub.url, "m", prompt_tokens=100, output_tokens=3, seed=2))
         names = {c.name: c.passed for c in checks}
         self.assertFalse(names["usage.prompt_tokens equals the sent length"])
         self.assertFalse(names["usage.completion_tokens equals the requested length"])

@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from goodput import prompts, replay, uniform
+from goodput import prompts, replay, runs
 from helpers import make_session, random_sessions
 from stub_vllm import StubVLLM
 
@@ -36,7 +36,7 @@ class ScheduleTests(unittest.TestCase):
     def test_uniform_timing_changes_only_session_overlap(self):
         sessions = random_sessions(40, seed=5)
         original = replay.build_schedule(sessions)
-        spread = replay.build_schedule(uniform.uniform_sessions(sessions))
+        spread = replay.build_schedule(runs.uniform_sessions(sessions))
         self.assertEqual(len(original), len(spread))
         self.assertEqual(sorted((r.input_tokens, r.output_tokens) for r in original), sorted((r.input_tokens, r.output_tokens) for r in spread))
 

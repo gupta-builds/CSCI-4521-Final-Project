@@ -1,4 +1,4 @@
-"""Replay runs: cap long gaps, pick stretches of consecutive sessions, build the original and uniform arms, check clumping."""
+"""Replay runs: cap long gaps, pick stretches of consecutive sessions, build the original and uniform arms (evenly spaced starts), check clumping."""
 from __future__ import annotations
 
 import math
@@ -9,7 +9,6 @@ import numpy as np
 
 import config
 from goodput.traces import Session
-from goodput.uniform import uniform_sessions
 
 
 def sort_by_start(sessions: Sequence[Session]) -> list[Session]:
@@ -87,3 +86,19 @@ def reserve_pilot_block(train_sessions: Sequence[Session], size: int = max(confi
     if len(ordered) <= size:
         raise ValueError(f"the train split has {len(ordered)} sessions, not enough to reserve {size} for the pilot")
     return ordered[:size], ordered[size:]
+
+
+def uniform_start_times(first_start: float, last_start: float, n_sessions: int) -> np.ndarray:
+    """n_sessions start times evenly spaced from first_start to last_start, both included."""
+    if n_sessions == 1:
+        return np.array([first_start])  # one session has no span to spread
+    return first_start + np.arange(n_sessions) * ((last_start - first_start) / (n_sessions - 1))
+
+
+def uniform_sessions(sessions: Sequence[Session]) -> list[Session]:
+    """Respace session starts evenly over the original span; keep session order and every offset."""
+    ordered = sorted(sessions, key=lambda s: (s.start, s.session_id))  # original order of starts
+    if not ordered:
+        return []
+    starts = uniform_start_times(ordered[0].start, ordered[-1].start, len(ordered))
+    return [replace(s, start=float(t)) for s, t in zip(ordered, starts)]  # offsets are shared, so gaps cannot change

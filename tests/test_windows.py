@@ -155,16 +155,6 @@ class EdgeCaseTests(unittest.TestCase):
         table = windows.make_windows([log("A", 0.0, 5.0, ok=False), log("A", 1.0, 11.0, ok=False)], 2048, TARGETS, window_seconds=10.0)
         self.assertEqual(table.goodput.tolist(), [0.0])
 
-    def test_concatenate_keeps_run_ids(self):
-        a = windows.make_windows(hand_logs(), 2048, TARGETS, replay_run=0, window_seconds=10.0)
-        b = windows.make_windows(hand_logs(), 8192, TARGETS, replay_run=1, window_seconds=10.0)
-        both = windows.concatenate_windows([a, b])
-        self.assertEqual(both.n_windows, 4)
-        self.assertEqual(both.replay_run.tolist(), [0, 0, 1, 1])
-        self.assertEqual(both.features[:, FEATURE["token_limit"]].tolist(), [2048, 2048, 8192, 8192])
-        self.assertEqual(both.window_index.tolist(), [0, 1, 0, 1])
-        self.assertEqual(windows.concatenate_windows([]).n_windows, 0)
-
 
 class LatencyTargetTests(unittest.TestCase):
     def test_percentile_of_completed_requests_only(self):

@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput.smoke import run_smoke
+from goodput.serving import run_smoke
 
 
 def main() -> None:
