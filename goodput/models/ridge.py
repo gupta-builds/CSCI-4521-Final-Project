@@ -1,7 +1,5 @@
 """Ridge regression in NumPy: the closed form (the default) and, as a check, gradient descent."""
-from __future__ import annotations
 
-from typing import Sequence
 
 import numpy as np
 
@@ -13,14 +11,14 @@ from goodput.schedule.windows import Standardizer
 class RidgeRegression:
     """Ridge closed form: minimise RSS + penalty * sum(coef^2), with the intercept not penalised."""
 
-    def __init__(self, penalty: float = 1.0) -> None:
+    def __init__(self, penalty=1.0):
         if penalty < 0:
             raise ValueError("penalty must be at least 0")
         self.penalty = penalty
-        self.coef_: np.ndarray | None = None
-        self.intercept_: float | None = None
+        self.coef_ = None
+        self.intercept_ = None
 
-    def fit(self, features: np.ndarray, targets: np.ndarray) -> "RidgeRegression":
+    def fit(self, features, targets):
         """Solve (Xc'Xc + penalty I) coef = Xc'yc on centred data; penalty 0 is ordinary least squares."""
         features, targets = np.asarray(features, dtype=np.float64), np.asarray(targets, dtype=np.float64)
         x_mean, y_mean = features.mean(axis=0), targets.mean()
@@ -30,7 +28,7 @@ class RidgeRegression:
         self.intercept_ = float(y_mean - x_mean @ self.coef_)
         return self
 
-    def predict(self, features: np.ndarray) -> np.ndarray:
+    def predict(self, features):
         """Weighted sum of the inputs plus the intercept."""
         if self.coef_ is None or self.intercept_ is None:
             raise RuntimeError("fit the model first")
@@ -62,12 +60,12 @@ def fit_ridge_gd(features, targets, penalty, tol=1e-10, max_steps=100000):
 
 
 def select_penalty(
-    train_features: np.ndarray,
-    train_targets: np.ndarray,
-    validation_features: np.ndarray,
-    validation_targets: np.ndarray,
-    penalties: Sequence[float] = config.RIDGE_PENALTIES,
-) -> tuple[RidgeRegression, float]:
+    train_features,
+    train_targets,
+    validation_features,
+    validation_targets,
+    penalties=config.RIDGE_PENALTIES,
+):
     """Fit one model per penalty on training windows and keep the one with the lowest validation MAE."""
     best_model, best_error = None, np.inf
     for penalty in penalties:

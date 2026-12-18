@@ -1,16 +1,11 @@
 """Window tables on disk: one CSV per split, with the run labels needed for pairing and for the bootstrap."""
-from __future__ import annotations
 
-from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import pandas as pd
 
 import config
 from goodput.schedule import results
-from goodput.schedule.plan import RunSpec
-from goodput.schedule.replay import RequestLog
 from goodput.schedule.windows import FEATURE_NAMES, Targets, make_windows
 
 LABEL_COLUMNS = ["run_id", "replay_run", "split", "stretch", "arm", "limit", "window_index"]
@@ -18,29 +13,29 @@ TARGET_COLUMN = "goodput"
 FINISHED, UNFINISHED, TOO_MANY_FAILED = "finished", "not finished", "too many failed requests"
 
 
-def windows_path(results_dir: Path, split: str) -> Path:
+def windows_path(results_dir, split):
     """CSV with the windows of one split."""
     return results_dir / "windows" / f"{split}.csv"
 
 
-def missing_splits(results_dir: Path) -> list[str]:
+def missing_splits(results_dir):
     """Splits that have no window table yet."""
     return [name for name in config.SPLIT_NAMES if not windows_path(results_dir, name).exists()]
 
 
-def read_available(results_dir: Path) -> pd.DataFrame:
+def read_available(results_dir):
     """Window rows of every split that has a table; an empty frame when none has."""
     tables = [read_split(results_dir, name) for name in config.SPLIT_NAMES if windows_path(results_dir, name).exists()]
     return pd.concat(tables, ignore_index=True) if tables else pd.DataFrame()
 
 
-def load_targets(results_dir: Path) -> Targets:
+def load_targets(results_dir):
     """The frozen latency targets."""
     record = results.read_json(results_dir / results.TARGETS_NAME)
     return Targets(first_token=record["first_token"], inter_token=record["inter_token"])
 
 
-def run_state(results_dir: Path, run_id: str) -> str:
+def run_state(results_dir, run_id):
     """UNFINISHED without a meta file, TOO_MANY_FAILED when the run's failed share is above the pilot limit, otherwise FINISHED."""
     if not results.run_is_finished(results_dir, run_id):
         return UNFINISHED
@@ -50,7 +45,7 @@ def run_state(results_dir: Path, run_id: str) -> str:
     return FINISHED
 
 
-def run_frame(spec: RunSpec, logs: Sequence[RequestLog], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> pd.DataFrame:
+def run_frame(spec, logs, targets, window_seconds=config.WINDOW_SECONDS):
     """Window rows of one finished run: its labels, the features, and the goodput."""
     table = make_windows(logs, config.TOKEN_LIMITS[spec.limit], targets, spec.replay_run, window_seconds)
     frame = pd.DataFrame(table.features, columns=list(FEATURE_NAMES))
@@ -62,9 +57,9 @@ def run_frame(spec: RunSpec, logs: Sequence[RequestLog], targets: Targets, windo
     return frame[LABEL_COLUMNS + list(FEATURE_NAMES) + [TARGET_COLUMN]]
 
 
-def write_split_tables(results_dir: Path, specs: Sequence[RunSpec], targets: Targets, window_seconds: float = config.WINDOW_SECONDS) -> dict[str, int]:
+def write_split_tables(results_dir, specs, targets, window_seconds=config.WINDOW_SECONDS):
     """Build the window CSV of every split from the usable runs; returns the number of windows written per split (a split with none gets no file)."""
-    frames: dict[str, list[pd.DataFrame]] = {name: [] for name in config.SPLIT_NAMES}
+    frames = {name: [] for name in config.SPLIT_NAMES}
     for spec in specs:
         if spec.kind == "benchmark" and run_state(results_dir, spec.run_id) == FINISHED:
             logs = results.load_logs(results.run_log_path(results_dir, spec.run_id))
@@ -84,16 +79,16 @@ def write_split_tables(results_dir: Path, specs: Sequence[RunSpec], targets: Tar
     return counts
 
 
-def read_split(results_dir: Path, split: str) -> pd.DataFrame:
+def read_split(results_dir, split):
     """The window table of one split."""
     return pd.read_csv(windows_path(results_dir, split))
 
 
-def features_of(frame: pd.DataFrame) -> np.ndarray:
+def features_of(frame):
     """Feature matrix of a window table."""
     return frame[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
 
 
-def goodput_of(frame: pd.DataFrame) -> np.ndarray:
+def goodput_of(frame):
     """Measured goodput of each window."""
     return frame[TARGET_COLUMN].to_numpy(dtype=np.float64)

@@ -1,5 +1,4 @@
 """Feed-forward network in PyTorch from nn.Linear layers with ReLU, trained from scratch with Adam, MSE and early stopping."""
-from __future__ import annotations
 
 import os
 import tempfile
@@ -111,7 +110,7 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
     return history
 
 
-def predict_network(model: FeedForward, features: np.ndarray) -> np.ndarray:
+def predict_network(model, features):
     """Predictions as a NumPy array."""
     model.eval()
     with torch.no_grad():

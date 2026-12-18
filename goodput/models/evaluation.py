@@ -1,11 +1,8 @@
 """Score predictions on the test windows: per-run MAE with its spread and gaps (primary), a block-bootstrap extension, and small-versus-large decisions."""
-from __future__ import annotations
 
 import itertools
-from typing import Mapping, Sequence
 
 import numpy as np
-import pandas as pd
 
 from goodput.models import metrics
 
@@ -47,7 +44,7 @@ def run_gaps(models, baseline_name):
     return gaps
 
 
-def decision_report(test: pd.DataFrame, predictions: Mapping[str, np.ndarray]) -> dict:
+def decision_report(test, predictions):
     """For each model: how often it picks the limit with the higher goodput, and the goodput lost on average, over paired windows."""
     frame = test.copy()
     for name, predicted in predictions.items():
@@ -61,7 +58,7 @@ def decision_report(test: pd.DataFrame, predictions: Mapping[str, np.ndarray]) -
     return result
 
 
-def seed_summary(maes: Sequence[float]) -> dict:
+def seed_summary(maes):
     """Mean, median and standard deviation (n - 1) of the test MAE over the seeds."""
     values = np.asarray(maes, dtype=np.float64)
     return {"mean": float(values.mean()), "median": float(np.median(values)), "std": float(values.std(ddof=1)) if len(values) > 1 else 0.0, "values": [float(v) for v in values]}

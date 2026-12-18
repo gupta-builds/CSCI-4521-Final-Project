@@ -1,15 +1,12 @@
 """Metrics: MAE, the training-mean baseline, per-run MAE with its spread and gaps (the course method), a block-bootstrap extension, and the small-versus-large decision scores."""
-from __future__ import annotations
 
-from typing import Callable
 
 import numpy as np
-import pandas as pd
 
 import config
 
 
-def mean_absolute_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+def mean_absolute_error(y_true, y_pred):
     """Mean of |y_true - y_pred|, in requests per second for goodput."""
     y_true, y_pred = np.asarray(y_true, dtype=np.float64), np.asarray(y_pred, dtype=np.float64)
     if y_true.shape != y_pred.shape:
@@ -19,12 +16,12 @@ def mean_absolute_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(np.abs(y_true - y_pred).mean())
 
 
-def mean_baseline(train_goodput: np.ndarray, n_windows: int) -> np.ndarray:
+def mean_baseline(train_goodput, n_windows):
     """Baseline prediction: the training-set mean goodput for every window."""
     return np.full(n_windows, float(np.mean(train_goodput)))  # a model that cannot beat this has learned nothing
 
 
-def block_pool(replay_run: np.ndarray, window_index: np.ndarray, block_length: int = config.BLOCK_LENGTH) -> list[np.ndarray]:
+def block_pool(replay_run, window_index, block_length=config.BLOCK_LENGTH):
     """Every block of block_length neighbouring windows inside one run (a run shorter than that gives one short block)."""
     replay_run, window_index = np.asarray(replay_run), np.asarray(window_index)
     blocks = []
@@ -37,21 +34,21 @@ def block_pool(replay_run: np.ndarray, window_index: np.ndarray, block_length: i
 
 
 def block_bootstrap(
-    statistic: Callable[[np.ndarray], float],
-    replay_run: np.ndarray,
-    window_index: np.ndarray,
-    block_length: int = config.BLOCK_LENGTH,
-    n_resamples: int = config.BOOTSTRAP_RESAMPLES,
-    confidence: float = config.CONFIDENCE_LEVEL,
-    seed: int = config.SEED,
-) -> tuple[float, float]:
+    statistic,
+    replay_run,
+    window_index,
+    block_length=config.BLOCK_LENGTH,
+    n_resamples=config.BOOTSTRAP_RESAMPLES,
+    confidence=config.CONFIDENCE_LEVEL,
+    seed=config.SEED,
+):
     """Extension, not in the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent."""
     blocks = block_pool(replay_run, window_index, block_length)
     n_windows = len(np.asarray(replay_run))
     rng = np.random.default_rng(seed)
     values = np.empty(n_resamples)
     for b in range(n_resamples):
-        picked: list[np.ndarray] = []
+        picked = []
         total = 0
         while total < n_windows:
             block = blocks[int(rng.integers(len(blocks)))]
@@ -63,13 +60,13 @@ def block_bootstrap(
     return float(low), float(high)
 
 
-def block_mae_interval(y_true, y_pred, replay_run, window_index, **options) -> tuple[float, float]:
+def block_mae_interval(y_true, y_pred, replay_run, window_index, **options):
     """Extension, not in the course: moving-block bootstrap interval of the mae."""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     return block_bootstrap(lambda idx: mean_absolute_error(y_true[idx], y_pred[idx]), replay_run, window_index, **options)
 
 
-def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options) -> tuple[float, float]:
+def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options):
     """Extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins."""
     y_true, model_pred, baseline_pred = np.asarray(y_true), np.asarray(model_pred), np.asarray(baseline_pred)
 
@@ -79,7 +76,7 @@ def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_in
     return block_bootstrap(gain, replay_run, window_index, **options)
 
 
-def per_run_mae(y_true: np.ndarray, y_pred: np.ndarray, replay_run: np.ndarray) -> dict[int, float]:
+def per_run_mae(y_true, y_pred, replay_run):
     """MAE of each replay run on its own."""
     y_true, y_pred, replay_run = np.asarray(y_true), np.asarray(y_pred), np.asarray(replay_run)
     return {int(run): mean_absolute_error(y_true[replay_run == run], y_pred[replay_run == run]) for run in np.unique(replay_run)}
@@ -105,14 +102,14 @@ def paired_gap(a, b):
             "runs_a_above_b": int((gap > 0).sum())}
 
 
-def pair_windows(frame: pd.DataFrame, pair_keys: tuple[str, ...] = ("split", "stretch", "arm", "window_index")) -> pd.DataFrame:
+def pair_windows(frame, pair_keys=("split", "stretch", "arm", "window_index")):
     """One row per window shared by the small-limit and large-limit runs (same stretch, arm and window index); columns *_small and *_large."""
     small = frame[frame["limit"] == "small"].set_index(list(pair_keys))
     large = frame[frame["limit"] == "large"].set_index(list(pair_keys))
     return small.join(large, how="inner", lsuffix="_small", rsuffix="_large").reset_index()
 
 
-def decision_scores(true_small, true_large, predicted_small, predicted_large) -> tuple[float, float]:
+def decision_scores(true_small, true_large, predicted_small, predicted_large):
     """Return (accuracy, mean regret) of picking the limit with the higher predicted goodput in each paired window."""
     # accuracy: share of windows where the pick is the truly better limit; regret: goodput lost against that better limit
     true_small, true_large = np.asarray(true_small, dtype=np.float64), np.asarray(true_large, dtype=np.float64)

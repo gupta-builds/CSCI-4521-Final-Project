@@ -1,10 +1,8 @@
 """Train the baseline, ridge and network on the train and validation window tables and score them on the test table."""
-from __future__ import annotations
 
 from typing import Callable
 
 import numpy as np
-import pandas as pd
 
 import config
 from goodput.models import evaluation, fitting, metrics
@@ -15,13 +13,13 @@ OptionalModel = Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]  # (t
 
 
 def train_and_score(
-    train: pd.DataFrame,
-    validation: pd.DataFrame,
-    test: pd.DataFrame,
-    use_grid: bool = True,
-    extra_models: dict[str, OptionalModel] | None = None,
+    train,
+    validation,
+    test,
+    use_grid=True,
+    extra_models=None,
     checkpoint_dir=None,
-) -> tuple[dict, pd.DataFrame]:
+):
     """Train the baseline, ridge and network, score them on the test windows, and return the report and a table of test predictions."""
     # use_grid False trains one network with the config defaults (dry runs); extra_models maps a name to a function of raw features (TabPFN)
     x_train, y_train = features_of(train), goodput_of(train)  # models are fitted on train and tuned on validation; test is only scored
@@ -63,6 +61,6 @@ def train_and_score(
     return report, table
 
 
-def non_feature_columns(test: pd.DataFrame) -> list[str]:
+def non_feature_columns(test):
     """Label columns and the measured goodput, kept next to the predictions."""
     return [c for c in test.columns if c not in FEATURE_NAMES]
