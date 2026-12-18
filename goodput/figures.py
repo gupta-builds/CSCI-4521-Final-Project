@@ -1,4 +1,4 @@
-"""The seven poster figures, each a function from plain tables and dictionaries to a matplotlib figure."""
+"""The seven figures, each a function from plain tables and dictionaries to a matplotlib figure."""
 from __future__ import annotations
 
 import matplotlib

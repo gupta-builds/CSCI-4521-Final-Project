@@ -113,7 +113,7 @@ def measure(path: Path) -> dict:
         "old pool active days (UTC+2)": len(old_days),
         "old pool most sessions started in one day (UTC+2)": max(old_days.values()),
         "pool top user share of sessions": users.most_common(1)[0][1] / len(pool),
-        # extra facts that the README quotes
+        # extra facts with no expected value
         "pool active days (UTC)": len(days),
         "pool most sessions started in one day (UTC)": max(days.values()),
         "pool codex share of sessions": sum(s.provider == "codex" for s in pool) / len(pool),
@@ -164,7 +164,7 @@ def main() -> None:
         ok = matches(value, expected, decimals)
         mismatches += not ok
         print(f"{name:55s} {expected:>12,} {value:>12,.3f}  {'yes' if ok else 'NO'}")
-    print("\nextra facts for the README and report")
+    print("\nextra facts (no expected value)")
     for name in ("pool codex share of sessions", "pool codex share of calls", "pool sessions cut by truncation",
                  "pool active days (UTC)", "pool most sessions started in one day (UTC)"):
         print(f"{name:55s} {measured[name]:>12,.3f}")

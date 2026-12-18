@@ -45,7 +45,7 @@ def block_bootstrap(
     confidence: float = config.CONFIDENCE_LEVEL,
     seed: int = config.SEED,
 ) -> tuple[float, float]:
-    """extension, not in the course: moving-block bootstrap percentile interval, since test windows of one run are not independent (isl 3.3.3)"""
+    """extension, not in the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent"""
     blocks = block_pool(replay_run, window_index, block_length)
     n_windows = len(np.asarray(replay_run))
     rng = np.random.default_rng(seed)
@@ -83,14 +83,14 @@ def per_run_mae(y_true: np.ndarray, y_pred: np.ndarray, replay_run: np.ndarray) 
 
 
 def run_summary(values):
-    """mean and spread (std with n - 1) of one score over the runs, the way homework 3 question 4 reports repeated runs"""
+    """mean and spread (std with n - 1) of one score over the runs"""
     values = np.asarray(values, dtype=np.float64)
     spread = float(values.std(ddof=1)) if len(values) > 1 else float("nan")  # one run has no spread
     return {"n_runs": int(len(values)), "mean": float(values.mean()), "std": spread}
 
 
 def paired_gap(a, b):
-    """gap a minus b over paired runs, compared with the spread inside each (homework 3 question 4); for mae a positive gap means b has the lower error"""
+    """gap a minus b over paired runs, compared with the spread inside each; for mae a positive gap means b has the lower error"""
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
     if a.shape != b.shape or a.size == 0:
         raise ValueError("the two models need the same, non-empty set of runs")
@@ -110,8 +110,8 @@ def pair_windows(frame: pd.DataFrame, pair_keys: tuple[str, ...] = ("split", "st
 
 
 def decision_scores(true_small, true_large, predicted_small, predicted_large) -> tuple[float, float]:
-    """(accuracy, mean regret) of picking the limit with the higher predicted goodput in each paired window.
-    Accuracy is the share of windows where the pick equals the truly better limit; regret is the goodput lost against that best limit."""
+    """(accuracy, mean regret) of picking the limit with the higher predicted goodput in each paired window"""
+    # accuracy: share of windows where the pick is the truly better limit; regret: goodput lost against that better limit
     true_small, true_large = np.asarray(true_small, dtype=np.float64), np.asarray(true_large, dtype=np.float64)
     predicted_small, predicted_large = np.asarray(predicted_small, dtype=np.float64), np.asarray(predicted_large, dtype=np.float64)
     if true_small.size == 0:

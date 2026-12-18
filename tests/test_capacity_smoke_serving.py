@@ -1,5 +1,4 @@
-"""Tests for the server-facing helpers, the last two against the stub server.
-Covers goodput/capacity.py, goodput/smoke.py and goodput/serving.py."""
+"""Tests for the server-facing helpers (capacity arithmetic, the smoke test, the metrics reader), the last two against the stub server."""
 import asyncio
 import os
 import tempfile

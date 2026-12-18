@@ -1,4 +1,4 @@
-"""Tests for goodput.window_choice (the window-length check) and scripts/window_check.py."""
+"""Tests for the window-length check and its script."""
 import subprocess
 import sys
 import unittest

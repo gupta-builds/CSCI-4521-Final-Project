@@ -67,7 +67,7 @@ def submit_time(record: dict) -> float:
     if not events:
         return float("nan")
     # Claude rounds: the earliest event is the input event. Codex rounds log no usable input time
-    # (about 131k tool_result stamps fall after the first model event), so the first model event is the proxy.
+    # (many tool_result stamps fall after the first model event), so the first model event is the proxy.
     return min(_epoch(e["timestamp"]) for e in events)
 
 
@@ -114,7 +114,7 @@ def keep_replayable_calls(rounds: list[Round], context_window: int, truncate: bo
     ordered = sorted(rounds, key=lambda r: r.round_index)
     for position, call in enumerate(ordered):
         if is_bad_call(call, context_window):
-            return ordered[:position] if truncate else []  # truncated: keep the early part of the session
+            return ordered[:position] if truncate else []  # truncating keeps the early calls of long sessions instead of dropping those sessions
     return ordered
 
 

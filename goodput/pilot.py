@@ -33,7 +33,7 @@ def summarize_rung(logs: Sequence[RequestLog], limit: str, rung: int, metrics: d
         "failed_fraction": 1.0 - completed / len(logs) if logs else 1.0,
         "first_token_p50": percentile_of_completed(first_token, 50), "first_token_p90": percentile_of_completed(first_token, 90),
         "inter_token_p50": percentile_of_completed(inter_token, 50), "inter_token_p90": percentile_of_completed(inter_token, 90),
-        "throughput": completed / duration if duration > 0 else 0.0,  # completed requests per second
+        "throughput": completed / duration if duration > 0 else 0.0,
         "prefix_hit_rate": metrics.get("prefix_hit_rate"), "kv_usage_max": metrics.get("kv_usage_max"),
     }
 
@@ -64,8 +64,8 @@ def load_rows(results_dir: Path) -> list[dict]:
 
 
 def choose_rung(rows: Sequence[dict]) -> int | None:
-    """Default rule: among rungs with at most 2 percent failed requests (at every limit that was run), the highest rung
-    whose small-limit P90 first-token latency is below 30 s. None when no rung qualifies."""
+    """the highest rung that passes the default rule, or None when no rung does"""
+    # rule: at most PILOT_MAX_FAILED failed requests at every limit that was run, and a small-limit P90 first-token latency below the ceiling
     rungs = sorted({r["rung"] for r in rows})
     qualifying = []
     for rung in rungs:

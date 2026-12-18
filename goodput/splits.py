@@ -26,7 +26,7 @@ def split_sessions(
     if len(set(ids)) != len(ids):
         raise ValueError("session ids must be unique")
     ordered = sorted(sessions, key=lambda s: s.session_id)  # input order must not change the split
-    order = np.random.default_rng(seed).permutation(len(ordered))
+    order = np.random.default_rng(seed).permutation(len(ordered))  # a fixed seed gives the same split on every machine
     n_train, n_validation, _ = split_sizes(len(ordered), fractions)
     bounds = (0, n_train, n_train + n_validation, len(ordered))
     return {

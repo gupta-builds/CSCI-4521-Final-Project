@@ -18,14 +18,14 @@ CHECKPOINT_DIR = config.RESULTS_DIR / "checkpoints"  # best weights during train
 
 
 class FeedForward(nn.Module):
-    """Fully connected network: nn.Linear then ReLU for each hidden layer, one nn.Linear output (lecture 4.3 pattern)."""
+    """Fully connected network: nn.Linear then ReLU for each hidden layer, one nn.Linear output."""
 
     def __init__(self, n_features, hidden_sizes=config.HIDDEN_SIZES, seed=config.SEED):
         """seed torch, then draw the weights of every layer"""
         super().__init__()
-        torch.manual_seed(seed)  # the course habit: one seed, set just before the draw
+        torch.manual_seed(seed)  # seeded just before the draw, so one seed always gives the same weights
         widths = [n_features, *hidden_sizes]
-        self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])
+        self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])  # nn.ModuleList is outside the course; it holds a variable number of hidden layers
         self.output = nn.Linear(widths[-1], 1)
 
     def forward(self, x):
@@ -45,12 +45,12 @@ class TrainingHistory:
 
 
 def _to_tensor(array):
-    """float32 tensor from a numpy array, as in the course notebooks"""
+    """float32 tensor from a numpy array"""
     return torch.from_numpy(np.asarray(array, dtype=np.float32))
 
 
 class WindowData(Dataset):
-    """features and targets of the windows as float32 tensors, one sample per window (the pattern of lectures 4.3 and 4.5)"""
+    """features and targets of the windows as float32 tensors, one sample per window"""
 
     def __init__(self, x, y):
         """keep the inputs and targets as tensors"""
@@ -79,7 +79,7 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
     path.parent.mkdir(parents=True, exist_ok=True)
     train = WindowData(train_x, train_y)
     val = WindowData(val_x, val_y)
-    torch.manual_seed(seed)  # sets the batch order of every epoch; each training starts from its own seed
+    torch.manual_seed(seed)  # the batch order of every epoch follows from this seed, so one seed always gives the same training
     loader = DataLoader(train, batch_size=batch_size, shuffle=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()

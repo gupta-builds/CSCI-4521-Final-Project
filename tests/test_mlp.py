@@ -1,4 +1,4 @@
-"""Tests for goodput.mlp: architecture, forward pass against a NumPy reference, seeding, training and early stopping."""
+"""Tests for the network: architecture, forward pass against a NumPy reference, seeding, training and early stopping."""
 import subprocess
 import tempfile
 import unittest
@@ -218,7 +218,7 @@ class TrainingTests(unittest.TestCase):
         np.testing.assert_array_equal(mlp.predict_network(model_a, self.x_test), alone)
         np.testing.assert_array_equal(mlp.predict_network(model_b, self.x_test), other_first)
 
-    def test_defaults_match_the_decisions_table(self):
+    def test_early_stopping_defaults(self):
         self.assertEqual((config.PATIENCE, config.MAX_EPOCHS), (5, 100))
 
     def test_predict_returns_float64_numpy(self):

@@ -23,7 +23,7 @@ def train_and_score(
 ) -> tuple[dict, pd.DataFrame]:
     """Train the baseline, ridge and network, score them on the test windows, and return the report and a table of test predictions."""
     # use_grid False trains one network with the config defaults (dry runs); extra_models maps a name to a function of raw features (TabPFN)
-    x_train, y_train = features_of(train), goodput_of(train)
+    x_train, y_train = features_of(train), goodput_of(train)  # models are fitted on train and tuned on validation; test is only scored
     x_val, y_val = features_of(validation), goodput_of(validation)
     x_test, y_test = features_of(test), goodput_of(test)
 

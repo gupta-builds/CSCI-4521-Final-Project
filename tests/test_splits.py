@@ -1,4 +1,4 @@
-"""Tests for goodput.splits: stated sizes, no overlap, seeded and order-independent."""
+"""Tests for the split: stated sizes, no overlap, seeded and order-independent."""
 import unittest
 
 import config

@@ -1,4 +1,4 @@
-"""Tests for goodput.metrics: MAE against a reference, the baseline, and the bootstrap defaults."""
+"""Tests for the metrics: MAE against a reference, the baseline, the per-run method and the bootstrap defaults."""
 import unittest
 
 import numpy as np
@@ -39,7 +39,7 @@ class BaselineTests(unittest.TestCase):
 
 
 class RunSignificanceTests(unittest.TestCase):
-    """the course method (homework 3 question 4): per-run scores, their mean and spread, and the gap against the spread"""
+    """the per-run method: scores per run, their mean and spread, and the gap against the spread"""
 
     def test_run_summary_by_hand(self):
         summary = metrics.run_summary([1.0, 2.0, 3.0])
@@ -76,7 +76,7 @@ class ExtensionLabelTests(unittest.TestCase):
     def test_the_block_bootstrap_is_labelled_as_beyond_the_course(self):
         for function in (metrics.block_bootstrap, metrics.block_mae_interval, metrics.block_gain_interval):
             self.assertIn("extension, not in the course", function.__doc__)
-        self.assertIn("isl 3.3.3", metrics.block_bootstrap.__doc__)
+        self.assertIn("correlated", metrics.block_bootstrap.__doc__)
 
 
 class BootstrapDefaultsTests(unittest.TestCase):

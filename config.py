@@ -27,14 +27,14 @@ SPLIT_FRACTIONS = (0.70, 0.15, 0.15)  # by session, random with SEED
 MAX_WITHIN_SESSION_GAP = 60.0  # seconds; a human pause longer than this would only leave the server idle
 MAX_START_GAP = 3600.0  # seconds; an idle gap between session starts is cut to an hour before rescaling
 SPAN_SECONDS = 1200.0  # first-to-last session start in one run: 20 minutes
-RUN_MINUTES = 22.0  # 20-minute start span plus about 2 minutes for the last sessions to drain
+RUN_MINUTES = 22.0  # nominal: 20-minute start span plus about 2 minutes to drain; a run lasts until its last request finishes, so it can be longer
 DISPERSION_BIN_SECONDS = 60.0  # bin width for the index of dispersion of session starts
 MIN_DISPERSION_RATIO = 2.0  # the original arm should be at least this much more clumped than the uniform arm
 
 # ---- Window length ----
-WINDOW_SECONDS = 30.0  # about 44 windows per 22-minute run; 500 windows of 60 s would be about 33 GPU hours
+WINDOW_SECONDS = 30.0  # about 44 windows per 22-minute run; 500 windows of 60 s over the four configurations (two arms, two limits) would take about 33 GPU hours
 TARGET_WINDOWS_PER_RUN = 44
-# Rule that chose the window length (scripts/window_check.py): keep 30 s if, at the reference rung in the original arm,
+# Rule that chose the window length: keep 30 s if, at the reference rung in the original arm,
 # the median window holds at least this many scheduled requests and fewer than this share of windows are sparse.
 WINDOW_CHECK_RUNGS = (30, 60, 120, 240)
 WINDOW_CHECK_LENGTHS = (30.0, 60.0)
@@ -49,7 +49,7 @@ TARGET_PERCENTILE = 90.0  # latency targets are this percentile of the pilot run
 TARGET_PILOT_LIMIT = "small"
 TARGET_PILOT_ARM = "original"
 PILOT_RUNGS = (30, 60, 120, 240)  # sessions per 10-minute pilot run; 480 is gone because its 960-session stretches never fit the splits
-SUGGESTED_KV_FRACTIONS = (0.5, 1.0, 2.0, 4.0)  # plan_capacity.py suggests rungs whose KV demand is about these multiples of capacity
+SUGGESTED_KV_FRACTIONS = (0.5, 1.0, 2.0, 4.0)  # the capacity check suggests rungs whose KV demand is about these multiples of capacity
 MAX_SUGGESTED_RUNG = 240
 RUNG_ROUNDING = 10  # suggested rungs are rounded to the nearest 10 sessions
 PILOT_SPAN_SECONDS = 600.0
@@ -79,6 +79,6 @@ GRID_BATCH_SIZES = (16, 32, 64)
 FINAL_SEEDS = (4521, 4522, 4523, 4524, 4525)  # the winning setting is retrained with each
 
 # ---- Evaluation ----
-BLOCK_LENGTH = 5  # windows per block in the moving-block bootstrap
+BLOCK_LENGTH = 5  # windows per bootstrap block: long enough to keep correlated neighbours together, short enough for many blocks per run (chosen, not tuned)
 BOOTSTRAP_RESAMPLES = 2000
 CONFIDENCE_LEVEL = 0.95

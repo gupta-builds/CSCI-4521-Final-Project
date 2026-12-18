@@ -1,5 +1,4 @@
-"""Tests for the pilot, the run plan and the files the runs leave behind.
-Covers goodput/pilot.py, goodput/plan.py, goodput/dataset.py and goodput/results.py."""
+"""Tests for the pilot, the run plan, the window tables and the files the runs leave behind."""
 import tempfile
 import unittest
 from pathlib import Path

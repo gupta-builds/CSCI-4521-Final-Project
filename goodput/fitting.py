@@ -46,7 +46,7 @@ class FittedNetwork:
 
 def fit_ridge(train_x: np.ndarray, train_y: np.ndarray, validation_x: np.ndarray, validation_y: np.ndarray) -> FittedRidge:
     """Standardize with training statistics, then pick the penalty with the lowest validation MAE."""
-    scaler = Standardizer().fit(train_x)
+    scaler = Standardizer().fit(train_x)  # training rows only, so nothing from validation or test leaks into the scaling
     model, _ = select_penalty(scaler.transform(train_x), train_y, scaler.transform(validation_x), validation_y, config.RIDGE_PENALTIES)
     return FittedRidge(scaler, model, model.penalty)
 
@@ -62,7 +62,7 @@ def fit_network(
     seed: int = config.SEED,
 ) -> FittedNetwork:
     """Train one network on standardized features and standardized labels, with early stopping on validation loss."""
-    feature_scaler = Standardizer().fit(train_x)
+    feature_scaler = Standardizer().fit(train_x)  # both scalers see training rows only; the labels are scaled so one learning rate suits every run
     label_scaler = Standardizer().fit(np.asarray(train_y, dtype=np.float64).reshape(-1, 1))
     scale_labels = lambda y: label_scaler.transform(np.asarray(y, dtype=np.float64).reshape(-1, 1)).ravel()
     network = FeedForward(train_x.shape[1], hidden_sizes, seed)

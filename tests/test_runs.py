@@ -1,4 +1,4 @@
-"""Tests for goodput.runs: gap caps, stretches, the two arms, and the clumping check."""
+"""Tests for runs: gap caps, stretches, the two arms, and the clumping check."""
 import unittest
 
 import numpy as np

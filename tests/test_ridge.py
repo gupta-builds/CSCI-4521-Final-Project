@@ -1,4 +1,4 @@
-"""Tests for goodput.ridge: penalty 0 must match numpy.linalg.lstsq; penalty > 0 must match independent references."""
+"""Tests for ridge regression: penalty 0 must match numpy.linalg.lstsq, penalty > 0 independent references, and gradient descent the closed form."""
 import unittest
 
 import numpy as np
@@ -85,7 +85,7 @@ class PenaltyPositiveTests(unittest.TestCase):
 
 
 class GradientDescentTests(unittest.TestCase):
-    """fit_ridge_gd against the closed form (Deep Learning book Eq. 7.17) on standardized training features"""
+    """gradient descent against the closed form on features standardized with the training rows"""
     TOLERANCE = 1e-6  # the two solutions must agree within this on every coefficient, the intercept and every prediction
 
     def closed_form(self, x, y, penalty):

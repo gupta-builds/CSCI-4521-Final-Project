@@ -1,4 +1,4 @@
-"""Tests for goodput.traces: synthetic trace files with the TraceLab schema, plus a structure-only smoke test on the real file."""
+"""Tests for the trace loader: synthetic trace files with the TraceLab schema, plus a structure-only smoke test on the real file."""
 import gzip
 import json
 import math

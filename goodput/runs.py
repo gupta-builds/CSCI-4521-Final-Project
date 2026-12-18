@@ -19,6 +19,7 @@ def sort_by_start(sessions: Sequence[Session]) -> list[Session]:
 
 def cap_gaps(session: Session, max_gap: float = config.MAX_WITHIN_SESSION_GAP) -> Session:
     """Shorten every gap between a session's calls to at most max_gap seconds."""
+    # a long human pause would only leave the server idle, so the replay does not wait through it
     gaps = np.minimum(np.diff(session.offsets), max_gap)
     offsets = np.concatenate([[0.0], np.cumsum(gaps)])
     return replace(session, offsets=offsets)
@@ -82,7 +83,7 @@ def choose_stretches(sessions: Sequence[Session], n_per_stretch: int, n_stretche
 
 def reserve_pilot_block(train_sessions: Sequence[Session], size: int = max(config.PILOT_RUNGS)) -> tuple[list[Session], list[Session]]:
     """Set aside the first `size` train sessions (in start order) for the pilot; the rest stay for the benchmark."""
-    ordered = sort_by_start(train_sessions)
+    ordered = sort_by_start(train_sessions)  # the pilot sets the latency targets, so the benchmark must never replay these sessions
     if len(ordered) <= size:
         raise ValueError(f"the train split has {len(ordered)} sessions, not enough to reserve {size} for the pilot")
     return ordered[:size], ordered[size:]

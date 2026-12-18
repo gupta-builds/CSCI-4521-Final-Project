@@ -1,4 +1,4 @@
-"""Tests for goodput.windows: hand-computed windows, a brute-force cross-check, targets and scaling."""
+"""Tests for windows: hand-computed windows, a brute-force cross-check, targets and scaling."""
 import dataclasses
 import unittest
 

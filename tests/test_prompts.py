@@ -1,4 +1,4 @@
-"""Tests for goodput.prompts: exact lengths, reproducibility, and the recorded prefix reuse."""
+"""Tests for the prompt builder: exact lengths, reproducibility, and the recorded prefix reuse."""
 import subprocess
 import sys
 import unittest

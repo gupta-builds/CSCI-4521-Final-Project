@@ -11,11 +11,11 @@ from goodput import capacity, traces
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--vram-gb", type=float, required=True, help="GPU memory in GB")
+    parser.add_argument("--vram-gb", type=float, required=True, help="GPU memory in GiB, the unit nvidia-smi reports (in MiB)")
     parser.add_argument("--trace", type=Path, default=config.RAW_TRACE_PATH)
     args = parser.parse_args()
     tokens = capacity.kv_capacity_tokens(args.vram_gb)
-    print(f"VRAM {args.vram_gb} GB, utilization {config.GPU_MEMORY_UTILIZATION}, weights {config.WEIGHTS_GB} GB, "
+    print(f"VRAM {args.vram_gb} GiB, utilization {config.GPU_MEMORY_UTILIZATION}, weights {config.WEIGHTS_GB} GB, "
           f"{config.KV_BYTES_PER_TOKEN:,} bytes of KV cache per token")
     print(f"KV cache capacity: {tokens:,} tokens (an upper bound: activations and CUDA graphs take some memory too)")
     sessions = traces.load_sessions(args.trace)

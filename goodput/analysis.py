@@ -6,7 +6,7 @@ import pandas as pd
 
 from goodput import metrics
 
-# Two-sided 95 percent critical values of Student's t by degrees of freedom (a standard table; scipy is not allowed in course code).
+# Two-sided 95 percent critical values of Student's t by degrees of freedom (a standard table, so no extra package is needed).
 T_CRITICAL_95 = {
     1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
     11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
@@ -36,7 +36,7 @@ def stretch_differences(windows: pd.DataFrame) -> pd.DataFrame:
 
 
 def arm_summary(differences):
-    """per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread (homework 3 q4), and a t interval"""
+    """per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread, and a t interval"""
     summary = {}
     for arm, rows in differences.groupby("arm"):
         mean, low, high = t_interval(rows["difference"])

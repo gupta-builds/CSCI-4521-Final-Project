@@ -9,6 +9,7 @@ import numpy as np
 import config
 from goodput.replay import RequestLog
 
+# every feature comes from the schedule and the token limit, never from a measured latency, finish time or outcome
 FEATURE_NAMES = (
     "request_count",  # requests scheduled in the window
     "mean_arrival_gap",  # mean seconds between consecutive scheduled sends; the window length when fewer than two
@@ -75,6 +76,7 @@ def run_duration(logs: Sequence[RequestLog]) -> float:
 
 def goodput(logs: Sequence[RequestLog], targets: Targets, start: float, end: float) -> float:
     """Good requests that finish in [start, end), per second."""
+    # a request counts in the window where it finishes, because that is when the server delivered it
     finish = np.array([log.finish_time for log in logs])
     count = np.count_nonzero(good_requests(logs, targets) & (finish >= start) & (finish < end))
     return float(count) / (end - start)
@@ -101,7 +103,7 @@ def window_features(logs: Sequence[RequestLog], token_limit: int, n_windows: int
     previous_total = 0.0
     for k in range(n_windows):
         start, end = k * window_seconds, (k + 1) * window_seconds
-        arrived = (planned >= start) & (planned < end)
+        arrived = (planned >= start) & (planned < end)  # start is in the window, end is in the next one
         times = np.sort(planned[arrived])
         gaps = np.diff(times)
         peak = np.bincount(((times - start) // PEAK_BIN_SECONDS).astype(int)).max() / PEAK_BIN_SECONDS if arrived.any() else 0.0
@@ -163,7 +165,7 @@ def concatenate_windows(parts: Sequence[Windows]) -> Windows:
 
 
 class Standardizer:
-    """Scale each column by training mean and standard deviation only (lecture 2.4: no test information in training)."""
+    """Scale each column by its training mean and standard deviation, so no validation or test information reaches the model."""
 
     def __init__(self) -> None:
         self.mean: np.ndarray | None = None

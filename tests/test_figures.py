@@ -1,4 +1,4 @@
-"""Tests for the figure functions on synthetic results, and for make_figures.py end to end."""
+"""Tests for the figure functions on synthetic results, and for the figure script end to end."""
 import subprocess
 import sys
 import tempfile

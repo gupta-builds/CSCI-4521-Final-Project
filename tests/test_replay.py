@@ -1,4 +1,4 @@
-"""Tests for goodput.replay against a local stub that streams like vLLM's /v1/completions. No vLLM is started."""
+"""Tests for the replay client against a local stub that streams like vLLM's /v1/completions. No vLLM is started."""
 import math
 import unittest
 

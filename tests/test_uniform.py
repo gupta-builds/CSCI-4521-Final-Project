@@ -1,4 +1,4 @@
-"""Tests for goodput.uniform: even starts, same order and span, every within-session gap kept exactly."""
+"""Tests for uniform timing: even starts, same order and span, every within-session gap kept exactly."""
 import unittest
 
 import numpy as np

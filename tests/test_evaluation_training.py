@@ -1,5 +1,4 @@
-"""Tests for scoring, model fitting and the experiment analysis.
-Covers goodput/metrics.py (block bootstrap, per-run MAE, decision scores), goodput/fitting.py, goodput/evaluation.py, goodput/training.py and goodput/analysis.py."""
+"""Tests for scoring (bootstrap, per-run MAE, decision scores), model fitting, training, the report and the experiment analysis."""
 import subprocess
 import sys
 import tempfile

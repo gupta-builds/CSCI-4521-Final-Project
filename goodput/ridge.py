@@ -10,7 +10,7 @@ from goodput.windows import Standardizer
 
 
 class RidgeRegression:
-    """Ridge closed form, ISL Section 6.2: minimise RSS + penalty * sum(coef^2), intercept not penalised."""
+    """Ridge closed form: minimise RSS + penalty * sum(coef^2), with the intercept not penalised."""
 
     def __init__(self, penalty: float = 1.0) -> None:
         if penalty < 0:
@@ -37,7 +37,7 @@ class RidgeRegression:
 
 
 def fit_ridge_gd(features, targets, penalty, tol=1e-10, max_steps=100000):
-    """ridge by gradient descent with step size 1 over L (homework 3), on features standardized with the training rows; not the default fit"""
+    """ridge by gradient descent with step size 1 over L, on features standardized with the training rows; a check on the closed form, not the default fit"""
     if penalty < 0:
         raise ValueError("penalty must be at least 0")
     features, targets = np.asarray(features, dtype=np.float64), np.asarray(targets, dtype=np.float64)

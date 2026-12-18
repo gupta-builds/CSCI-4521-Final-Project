@@ -1,9 +1,7 @@
-"""End-to-end dry run of every script against the stub server and a synthetic trace; it needs no GPU and no vLLM.
-
-Usage: python tests/dry_run.py [--results-dir results/dry_run]
-The stub answers the same way for both token limits, so the numbers only show that the plumbing works.
-Times are compressed by --time-scale (a 60 s span replays in 60 / time-scale real seconds), and the window is shortened to match.
-"""
+"""End-to-end dry run of every script against the stub server and a synthetic trace; it needs no GPU and no vLLM."""
+# Usage: python tests/dry_run.py [--results-dir results/dry_run]
+# The stub answers the same way for both token limits, so the numbers only show that the plumbing works.
+# Times are compressed by --time-scale (a 60 s span replays in 60 / time-scale real seconds), and the window is shortened to match.
 import argparse
 import gzip
 import json
@@ -50,7 +48,7 @@ def write_synthetic_trace(path: Path, n_sessions: int, seed: int = 0) -> None:
 
 
 def write_server_record(results_dir: Path, limit: str) -> None:
-    """The record scripts/serve_vllm.sh would write when it starts the server for this limit."""
+    """The record the server launcher would write when it starts the server for this limit."""
     results.write_json(results_dir / f"server_{limit}.json", {"limit": limit, "max_num_batched_tokens": config.TOKEN_LIMITS[limit], "dry_run": True})
 
 

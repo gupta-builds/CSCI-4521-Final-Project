@@ -22,7 +22,7 @@ def main() -> None:
     for row in differences.itertuples():
         print(f"{row.split:11s} {row.stretch:>7d} {row.arm:9s} {row.small:>8.4f} {row.large:>8.4f} {row.difference:>+14.4f}")
     summary = analysis.arm_summary(differences)
-    print("\nper arm: goodput per limit as mean and std over the stretches, then the gap against that spread (homework 3 question 4)")
+    print("\nper arm: goodput per limit as mean and std over the stretches, then the gap against that spread")
     for arm, s in summary.items():
         print("  {:9s} small {:.4f} std {:.4f}   large {:.4f} std {:.4f}   gap {:+.4f} std of gap {:.4f}   gap / within-limit std {:+.2f}   large better in {} of {} stretches".format(
             arm, s["small"]["mean"], s["small"]["std"], s["large"]["mean"], s["large"]["std"], s["mean_difference"], s["std_difference"],

@@ -1,4 +1,4 @@
-"""Tests for scripts/export_requests.py: columns, send times against a hand computation, windows, splits and the written files."""
+"""Tests for the request export: columns, send times against a hand computation, windows, splits and the written files."""
 import math
 import re
 import sys
