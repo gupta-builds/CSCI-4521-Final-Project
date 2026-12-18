@@ -33,6 +33,7 @@ def main() -> None:
     if not waiting:
         return
     stretches = plan.plan_stretches(traces.load_sessions(args.trace), settings["n_sessions"], settings["pilot_size"])
+    finished_now = 0
     for spec in waiting:
         serving.check_server_matches(args.results_dir, args.limit)  # again, in case the server was restarted between runs
         schedule = build_schedule(plan.spec_sessions(spec, stretches))
@@ -41,11 +42,16 @@ def main() -> None:
         logs, metrics = asyncio.run(serving.replay_with_metrics(schedule, args.url, time_scale=args.time_scale))
         results.save_logs(results.run_log_path(args.results_dir, spec.run_id), logs)
         failed = sum(not log.ok for log in logs)
+        if failed / max(1, len(logs)) > config.PILOT_MAX_FAILED:  # a run the server mostly refused must be run again, not used
+            print(f"  WARNING: {failed} of {len(logs)} requests failed, more than the allowed share, so this run is not marked finished and will run again next time")
+            continue
+        finished_now += 1
         results.write_json(results.run_meta_path(args.results_dir, spec.run_id), {  # written last: it marks the run finished
             **dataclasses.asdict(spec), "requests": len(logs), "failed": failed,
             "time_scale": args.time_scale, "seconds": time.time() - started, "metrics": metrics,
         })
         print(f"  done: {failed} of {len(logs)} requests failed")
+    print(f"{finished_now} of {len(waiting)} runs finished")
 
 
 if __name__ == "__main__":
