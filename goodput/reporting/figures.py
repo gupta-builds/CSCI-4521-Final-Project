@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from goodput import analysis
+from goodput.reporting import analysis
 
 INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"  # text, secondary text, faint grid
 LIMIT_COLOR = {"small": "#257de0", "large": "#f47230"}  # blue and orange stay apart for colorblind readers

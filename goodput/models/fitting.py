@@ -8,10 +8,10 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput.metrics import mean_absolute_error
-from goodput.mlp import FeedForward, TrainingHistory, predict_network, train_network
-from goodput.ridge import RidgeRegression, select_penalty
-from goodput.windows import Standardizer
+from goodput.models.metrics import mean_absolute_error
+from goodput.models.mlp import FeedForward, TrainingHistory, predict_network, train_network
+from goodput.models.ridge import RidgeRegression, select_penalty
+from goodput.schedule.windows import Standardizer
 
 
 @dataclass

@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 
 import config
-from goodput import plan
-from goodput.replay import RequestLog
+from goodput.schedule import plan
+from goodput.schedule.replay import RequestLog
 from support.helpers import random_sessions
 
 

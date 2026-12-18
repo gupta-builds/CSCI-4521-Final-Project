@@ -6,8 +6,8 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput.runs import cap_gaps
-from goodput.traces import Session
+from goodput.schedule.runs import cap_gaps
+from goodput.data.traces import Session
 
 BYTES_PER_GIB = 1024 ** 3  # GPU memory is quoted in GB but is sold as GiB
 BYTES_PER_GB = 10 ** 9  # the weights are quoted in decimal GB

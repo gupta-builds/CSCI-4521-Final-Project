@@ -10,9 +10,9 @@ import torch
 from torch import nn
 
 import config
-from goodput import mlp
-from goodput.metrics import mean_absolute_error, mean_baseline
-from goodput.ridge import RidgeRegression
+from goodput.models import mlp
+from goodput.models.metrics import mean_absolute_error, mean_baseline
+from goodput.models.ridge import RidgeRegression
 
 
 def nonlinear_data(n, seed):

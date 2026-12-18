@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import plan, results, runs, traces
+from goodput.data import traces
+from goodput.schedule import plan, results, runs
 
 
 def main() -> None:

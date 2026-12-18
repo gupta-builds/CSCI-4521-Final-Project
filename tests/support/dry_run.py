@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the project root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the tests folder, for the support package
 
 import config
-from goodput import results
+from goodput.schedule import results
 from support.stub_vllm import StubVLLM
 
 SCRIPTS = config.PROJECT_DIR / "scripts"

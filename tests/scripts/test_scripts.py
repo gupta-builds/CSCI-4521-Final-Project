@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 import config
-from goodput import results
-from goodput.replay import RequestLog
+from goodput.schedule import results
+from goodput.schedule.replay import RequestLog
 from support.helpers import make_record, write_trace
 
 SCRIPTS = config.PROJECT_DIR / "scripts"

@@ -6,8 +6,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import pilot, results, runs, serving, traces
-from goodput.splits import split_sessions
+from goodput.data import traces
+from goodput.schedule import results, runs
+from goodput.serving import pilot, serving
+from goodput.data.splits import split_sessions
 
 
 def main() -> None:

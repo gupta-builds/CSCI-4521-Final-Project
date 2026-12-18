@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from goodput import analysis
+from goodput.reporting import analysis
 
 try:
     from scipy import stats  # reference t values, used only in this test

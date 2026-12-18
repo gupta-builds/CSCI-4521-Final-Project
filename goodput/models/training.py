@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 
 import config
-from goodput import evaluation, fitting, metrics
-from goodput.dataset import features_of, goodput_of
-from goodput.windows import FEATURE_NAMES
+from goodput.models import evaluation, fitting, metrics
+from goodput.models.dataset import features_of, goodput_of
+from goodput.schedule.windows import FEATURE_NAMES
 
 OptionalModel = Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]  # (train features, train goodput, test features) -> test predictions
 

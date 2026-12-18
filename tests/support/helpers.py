@@ -7,9 +7,9 @@ import numpy as np
 import pandas as pd
 
 import config
-from goodput.windows import FEATURE_NAMES
+from goodput.schedule.windows import FEATURE_NAMES
 
-from goodput.traces import Session
+from goodput.data.traces import Session
 
 
 def make_session(session_id: str, start: float, offsets, input_tokens=None, output_tokens=None,

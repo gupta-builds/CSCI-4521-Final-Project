@@ -10,8 +10,8 @@ from typing import Sequence
 import httpx
 
 import config
-from goodput.prompts import PromptBuilder
-from goodput.traces import Session
+from goodput.data.prompts import PromptBuilder
+from goodput.data.traces import Session
 
 
 @dataclass(frozen=True)

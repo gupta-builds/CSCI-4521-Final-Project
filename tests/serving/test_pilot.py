@@ -5,8 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from goodput import pilot, results
-from goodput.replay import RequestLog
+from goodput.schedule import results
+from goodput.serving import pilot
+from goodput.schedule.replay import RequestLog
 from support.helpers import make_session
 from support.stub_vllm import StubVLLM
 

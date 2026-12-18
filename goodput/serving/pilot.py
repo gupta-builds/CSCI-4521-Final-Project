@@ -8,12 +8,12 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput import results
-from goodput.replay import RequestLog, build_schedule
-from goodput.runs import make_arms
-from goodput.serving import replay_with_metrics
-from goodput.traces import Session
-from goodput.windows import run_duration
+from goodput.schedule import results
+from goodput.schedule.replay import RequestLog, build_schedule
+from goodput.schedule.runs import make_arms
+from goodput.serving.serving import replay_with_metrics
+from goodput.data.traces import Session
+from goodput.schedule.windows import run_duration
 
 
 def percentile_of_completed(values: Sequence[float], q: float) -> float:

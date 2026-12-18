@@ -8,10 +8,10 @@ import numpy as np
 import pandas as pd
 
 import config
-from goodput import results
-from goodput.plan import RunSpec
-from goodput.replay import RequestLog
-from goodput.windows import FEATURE_NAMES, Targets, make_windows
+from goodput.schedule import results
+from goodput.schedule.plan import RunSpec
+from goodput.schedule.replay import RequestLog
+from goodput.schedule.windows import FEATURE_NAMES, Targets, make_windows
 
 LABEL_COLUMNS = ["run_id", "replay_run", "split", "stretch", "arm", "limit", "window_index"]
 TARGET_COLUMN = "goodput"

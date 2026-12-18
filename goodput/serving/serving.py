@@ -10,9 +10,9 @@ import httpx
 import numpy as np
 
 import config
-from goodput import prompts
-from goodput.replay import RequestLog, ScheduledRequest, completion_payload, parse_stream_line, replay_async
-from goodput.results import read_json
+from goodput.data import prompts
+from goodput.schedule.replay import RequestLog, ScheduledRequest, completion_payload, parse_stream_line, replay_async
+from goodput.schedule.results import read_json
 
 
 def latest_server_record(results_dir: Path) -> dict | None:

@@ -8,7 +8,7 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput.traces import Session
+from goodput.data.traces import Session
 
 
 def sort_by_start(sessions: Sequence[Session]) -> list[Session]:

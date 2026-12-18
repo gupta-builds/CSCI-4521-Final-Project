@@ -4,8 +4,8 @@ import unittest
 import numpy as np
 from sklearn.linear_model import Ridge  # reference implementation, used only inside this test
 
-from goodput.ridge import RidgeRegression, fit_ridge_gd, select_penalty
-from goodput.windows import Standardizer
+from goodput.models.ridge import RidgeRegression, fit_ridge_gd, select_penalty
+from goodput.schedule.windows import Standardizer
 
 
 def make_data(n=300, p=6, noise=0.1, seed=0):

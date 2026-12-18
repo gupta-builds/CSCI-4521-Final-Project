@@ -9,7 +9,7 @@ from typing import Sequence
 
 import pandas as pd
 
-from goodput.replay import RequestLog
+from goodput.schedule.replay import RequestLog
 
 LOG_COLUMNS = [field.name for field in dataclasses.fields(RequestLog)]
 

@@ -7,7 +7,7 @@ from typing import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from goodput import metrics
+from goodput.models import metrics
 
 BASELINE = "baseline"
 

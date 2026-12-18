@@ -7,8 +7,9 @@ import unittest
 from pathlib import Path
 
 import config
-from goodput import capacity, results, serving
-from goodput.replay import build_schedule
+from goodput.schedule import results
+from goodput.serving import capacity, serving
+from goodput.schedule.replay import build_schedule
 from support.helpers import make_session
 from support.stub_vllm import StubVLLM
 

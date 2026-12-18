@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.metrics import mean_absolute_error as sklearn_mae  # reference implementation, used only in this test
 import pandas as pd
 
-from goodput import metrics
+from goodput.models import metrics
 
 
 class MaeTests(unittest.TestCase):

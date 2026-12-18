@@ -9,7 +9,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import plan, replay, runs, splits, traces
+from goodput.data import splits, traces
+from goodput.schedule import plan, replay, runs
 
 ASKED = ["session_id", "request_id", "real_s", "smooth_s", "input_tokens", "output_tokens"]  # the columns the partner asked for, in order
 COLUMNS = ASKED + ["prefix_tokens", "new_tokens", "provider", "split", "run_id", "window_real", "window_smooth"]

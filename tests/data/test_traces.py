@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 import config
-from goodput import traces
+from goodput.data import traces
 from support.helpers import make_record, write_trace
 
 

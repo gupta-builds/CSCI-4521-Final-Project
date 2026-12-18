@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import traces
+from goodput.data import traces
 
 # Counts measured earlier by the team, as (name, value, decimals to compare).
 EXPECTED = [

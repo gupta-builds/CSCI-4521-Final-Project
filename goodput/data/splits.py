@@ -6,7 +6,7 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput.traces import Session
+from goodput.data.traces import Session
 
 
 def split_sizes(n_sessions: int, fractions: Sequence[float] = config.SPLIT_FRACTIONS) -> tuple[int, int, int]:

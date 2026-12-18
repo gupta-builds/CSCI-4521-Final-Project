@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 from sklearn.preprocessing import StandardScaler  # reference implementation for the scaler check only
 
-from goodput import windows
-from goodput.replay import RequestLog
+from goodput.schedule import windows
+from goodput.schedule.replay import RequestLog
 
 NAN = float("nan")
 FEATURE = {name: i for i, name in enumerate(windows.FEATURE_NAMES)}

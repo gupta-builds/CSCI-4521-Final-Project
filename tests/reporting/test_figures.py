@@ -9,11 +9,13 @@ import numpy as np
 import pandas as pd
 
 import config
-from goodput import analysis, figures, results
+from goodput.reporting import analysis, figures
+from goodput.schedule import results
 from support.helpers import synthetic_table
 from support.dry_run import write_synthetic_trace
-from goodput import training, dataset, runs, window_choice
-from goodput.replay import build_schedule
+from goodput.models import training, dataset
+from goodput.schedule import runs, window_choice
+from goodput.schedule.replay import build_schedule
 from support.helpers import random_sessions
 
 

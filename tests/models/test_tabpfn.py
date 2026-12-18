@@ -40,15 +40,15 @@ class TabPFNWrapperTests(unittest.TestCase):
         self.addCleanup(lambda: [sys.modules.__setitem__(n, m) if m else sys.modules.pop(n, None) for n, m in saved.items()])
 
     def test_one_fit_one_predict_on_raw_features(self):
-        from extra_credit.tabpfn_model import predict_tabpfn
+        from goodput.models.tabpfn_model import predict_tabpfn
         x_train, x_test = np.array([[1000.0, 2.0], [5.0, 3.0], [7.0, 4.0]]), np.zeros((4, 2))
         predicted = predict_tabpfn(x_train, np.array([1.0, 2.0, 3.0]), x_test)
         self.assertEqual(predicted.tolist(), [2.0] * 4)
         self.assertEqual(FakeTabPFN.calls, [("fit", (3, 2), (3,), 1000.0), ("predict", (4, 2))])  # raw values, whole test set in one call
 
     def test_works_inside_the_training_pipeline(self):
-        from extra_credit.tabpfn_model import predict_tabpfn
-        from goodput import training
+        from goodput.models.tabpfn_model import predict_tabpfn
+        from goodput.models import training
         from support.helpers import synthetic_table
         train, validation, test = synthetic_table("train", 1, 8), synthetic_table("validation", 2, 4), synthetic_table("test", 3, 4)
         report, table = training.train_and_score(train, validation, test, use_grid=False, extra_models={"tabpfn": predict_tabpfn})
@@ -59,7 +59,7 @@ class TabPFNWrapperTests(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("tabpfn"), "tabpfn is not installed (last line of requirements.txt)")
 class RealTabPFNTests(unittest.TestCase):
     def test_predicts_one_value_per_row(self):
-        from extra_credit.tabpfn_model import predict_tabpfn
+        from goodput.models.tabpfn_model import predict_tabpfn
         rng = np.random.default_rng(0)
         x = rng.random((60, 3))
         predicted = predict_tabpfn(x, x[:, 0] * 2, x[:10])

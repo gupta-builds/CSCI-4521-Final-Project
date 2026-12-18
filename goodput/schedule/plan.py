@@ -9,9 +9,9 @@ from typing import Sequence
 import pandas as pd
 
 import config
-from goodput import runs
-from goodput.splits import split_sessions
-from goodput.traces import Session
+from goodput.schedule import runs
+from goodput.data.splits import split_sessions
+from goodput.data.traces import Session
 
 ARMS = ("original", "uniform")
 LIMITS = ("small", "large")

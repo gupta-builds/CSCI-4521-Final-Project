@@ -6,7 +6,7 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 
 - A window is **30 seconds** (`config.WINDOW_SECONDS`).
 - Window ids start at 0 at the start of each run, and are counted separately for each arm. `window_real = floor(real_s / 30)` and `window_smooth = floor(smooth_s / 30)`, computed from the exact scheduled time before it is rounded, which is the rule the analysis code uses. A time within half a millisecond of a multiple of 30 s could therefore differ by one from `floor(real_s / 30)`; no row in these files does.
-- A run is planned as a 1,200 s span of session starts plus about 2 minutes to drain, so 22 minutes, which is **44 windows (ids 0 to 43)**. This is the nominal number. The code counts windows from the measured length of the run (`goodput/windows.py`, `count_windows`), so a run that lasts longer has more windows.
+- A run is planned as a 1,200 s span of session starts plus about 2 minutes to drain, so 22 minutes, which is **44 windows (ids 0 to 43)**. This is the nominal number. The code counts windows from the measured length of the run (`goodput/schedule/windows.py`, `count_windows`), so a run that lasts longer has more windows.
 - Some requests are scheduled at or after 1,320 s (the start of window 44), because the last sessions keep sending after the last session starts. The request files hold these rows (the highest window id is 64):
 
 | file | rows | rows at or after 1,320 s (original timing) | same, uniform timing |
@@ -16,14 +16,14 @@ This note is for Myan, who starts vLLM setup and benchmarking on Google Colab. I
 | benchmark_requests_n240.csv | 9,804 | 61 | 22 |
 | pilot_requests.csv | 6,936 | 0 | empty |
 
-- The window ids in the CSV come from the scheduled send time. The goodput label of a window in `goodput/windows.py` counts the good requests that **finish** inside it.
+- The window ids in the CSV come from the scheduled send time. The goodput label of a window in `goodput/schedule/windows.py` counts the good requests that **finish** inside it.
 - A run does not stop at 1,320 s. It lasts until the last request finishes, so those late requests are kept and fall in windows 44 and up. Only the final partial window of a run is dropped.
 
 ## 2. Token counts
 
 - `input_tokens = prefix_tokens + new_tokens`. This holds on every row of every file (checked).
 - `output_tokens` comes straight from the trace. Nothing is re-tokenized, because the trace has counts and no text.
-- The replay client (`goodput/prompts.py`, `goodput/replay.py`) builds each prompt from random token ids. The first `prefix_tokens` ids repeat what an earlier prompt of the same session (or the provider's shared start) held, and `new_tokens` ids are fresh. So the prefix cache sees the sharing the real trace had. Each request asks for exactly `output_tokens` generated tokens (`max_tokens` and `min_tokens` are both set, and `ignore_eos` is on).
+- The replay client (`goodput/data/prompts.py`, `goodput/schedule/replay.py`) builds each prompt from random token ids. The first `prefix_tokens` ids repeat what an earlier prompt of the same session (or the provider's shared start) held, and `new_tokens` ids are fresh. So the prefix cache sees the sharing the real trace had. Each request asks for exactly `output_tokens` generated tokens (`max_tokens` and `min_tokens` are both set, and `ignore_eos` is on).
 - `real_s` is a **compressed schedule, not raw trace time**. Gaps inside a session are capped at 60 s, gaps between session starts are capped at 3,600 s, and then the starts are rescaled so the first and last session start are 1,200 s apart. The uniform arm (`smooth_s`) keeps the same sessions, order and within-session gaps, with starts evenly spaced over the same 1,200 s.
 - `real_s` and `smooth_s` are seconds after the start of the run, rounded to 3 decimals (whole milliseconds). Rounding changed no window id.
 - Both token limits (2,048 and 8,192) replay the same schedule, so there is no limit column.
@@ -52,9 +52,9 @@ Columns of every request file, in order: `session_id, request_id, real_s, smooth
 
 ## 5. Who does what
 
-- **The replay client sends the requests.** `goodput/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. The client has only been tested against the stub server in `tests/support/stub_vllm.py`.
-- **Anant** owns the data path, the schedules, and `goodput/replay.py`.
-- **Myan** runs the benchmark on the GPU, measures latency, computes goodput, fits ridge (`goodput/ridge.py`), and draws the bar chart.
+- **The replay client sends the requests.** `goodput/schedule/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. The client has only been tested against the stub server in `tests/support/stub_vllm.py`.
+- **Anant** owns the data path, the schedules, and `goodput/schedule/replay.py`.
+- **Myan** runs the benchmark on the GPU, measures latency, computes goodput, fits ridge (`goodput/models/ridge.py`), and draws the bar chart.
 - **Back to Anant** for the neural network: the processed results, meaning each run folder's `logs.csv` and `meta.json` under `results/runs/<run_id>/`, or the window CSVs from `scripts/build_windows.py`.
 
 ## 6. Colab quickstart

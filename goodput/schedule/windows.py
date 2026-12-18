@@ -7,7 +7,7 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput.replay import RequestLog
+from goodput.schedule.replay import RequestLog
 
 # every feature comes from the schedule and the token limit, never from a measured latency, finish time or outcome
 FEATURE_NAMES = (

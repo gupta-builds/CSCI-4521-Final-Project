@@ -4,7 +4,8 @@ import unittest
 
 import numpy as np
 
-from goodput import prompts, replay, runs
+from goodput.data import prompts
+from goodput.schedule import replay, runs
 from support.helpers import make_session, random_sessions
 from support.stub_vllm import StubVLLM
 

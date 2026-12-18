@@ -2,7 +2,7 @@
 import unittest
 
 import config
-from goodput import splits
+from goodput.data import splits
 from support.helpers import random_sessions
 
 

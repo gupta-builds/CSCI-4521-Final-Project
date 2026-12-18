@@ -8,8 +8,9 @@ from pathlib import Path
 import numpy as np
 
 import config
-from goodput import dataset, evaluation, fitting, metrics, results, training
-from goodput.windows import FEATURE_NAMES
+from goodput.models import dataset, evaluation, fitting, metrics, training
+from goodput.schedule import results
+from goodput.schedule.windows import FEATURE_NAMES
 from support.helpers import synthetic_table
 
 

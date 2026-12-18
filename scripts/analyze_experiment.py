@@ -8,7 +8,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import analysis, dataset, results
+from goodput.models import dataset
+from goodput.reporting import analysis
+from goodput.schedule import results
 
 
 def main() -> None:

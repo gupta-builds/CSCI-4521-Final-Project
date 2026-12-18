@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 import config
-from goodput import prompts
+from goodput.data import prompts
 from support.helpers import make_session
 
 

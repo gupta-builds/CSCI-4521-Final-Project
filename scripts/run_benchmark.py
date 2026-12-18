@@ -9,8 +9,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import plan, results, serving, traces
-from goodput.replay import build_schedule
+from goodput.data import traces
+from goodput.schedule import plan, results
+from goodput.serving import serving
+from goodput.schedule.replay import build_schedule
 
 
 def main() -> None:

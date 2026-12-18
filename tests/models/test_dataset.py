@@ -6,9 +6,10 @@ from pathlib import Path
 import numpy as np
 
 import config
-from goodput import dataset, plan, results
-from goodput.replay import RequestLog
-from goodput.windows import FEATURE_NAMES, Targets
+from goodput.models import dataset
+from goodput.schedule import plan, results
+from goodput.schedule.replay import RequestLog
+from goodput.schedule.windows import FEATURE_NAMES, Targets
 
 
 NAN = float("nan")

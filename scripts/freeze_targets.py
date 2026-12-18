@@ -6,8 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import results
-from goodput.windows import latency_targets
+from goodput.schedule import results
+from goodput.schedule.windows import latency_targets
 
 
 def main() -> None:

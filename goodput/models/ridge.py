@@ -5,8 +5,8 @@ from typing import Sequence
 
 import numpy as np
 
-from goodput.metrics import mean_absolute_error
-from goodput.windows import Standardizer
+from goodput.models.metrics import mean_absolute_error
+from goodput.schedule.windows import Standardizer
 
 
 class RidgeRegression:

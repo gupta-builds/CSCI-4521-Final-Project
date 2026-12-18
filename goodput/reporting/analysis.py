@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from goodput import metrics
+from goodput.models import metrics
 
 # Two-sided 95 percent critical values of Student's t by degrees of freedom (a standard table, so no extra package is needed).
 T_CRITICAL_95 = {

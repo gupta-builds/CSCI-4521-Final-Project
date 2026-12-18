@@ -6,8 +6,8 @@ import unittest
 import numpy as np
 
 import config
-from goodput import window_choice
-from goodput.replay import ScheduledRequest
+from goodput.schedule import window_choice
+from goodput.schedule.replay import ScheduledRequest
 from support.helpers import random_sessions
 
 

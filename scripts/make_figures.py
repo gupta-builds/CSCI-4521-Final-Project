@@ -9,8 +9,12 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import analysis, dataset, figures, pilot, plan, results, runs, traces, window_choice
-from goodput.replay import build_schedule
+from goodput.data import traces
+from goodput.models import dataset
+from goodput.reporting import analysis, figures
+from goodput.schedule import plan, results, runs, window_choice
+from goodput.serving import pilot
+from goodput.schedule.replay import build_schedule
 
 SCHEDULE_BIN_SECONDS = 60.0  # bin width of figure 7
 

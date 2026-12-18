@@ -6,9 +6,9 @@ from typing import Sequence
 import numpy as np
 
 import config
-from goodput import plan, runs
-from goodput.replay import ScheduledRequest, build_schedule
-from goodput.traces import Session
+from goodput.schedule import plan, runs
+from goodput.schedule.replay import ScheduledRequest, build_schedule
+from goodput.data.traces import Session
 
 
 def requests_per_window(schedule: Sequence[ScheduledRequest], window_seconds: float, span: float = config.SPAN_SECONDS) -> np.ndarray:

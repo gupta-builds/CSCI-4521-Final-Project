@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput import dataset, results, training
+from goodput.models import dataset, training
+from goodput.schedule import results
 
 
 def main() -> None:
@@ -18,7 +19,7 @@ def main() -> None:
     train, validation, test = (dataset.read_split(args.results_dir, name) for name in config.SPLIT_NAMES)
     extra = {}
     if args.tabpfn:
-        from extra_credit.tabpfn_model import predict_tabpfn  # imported only when asked for, so the course code never depends on it
+        from goodput.models.tabpfn_model import predict_tabpfn  # imported only when asked for, so the course code never depends on it
         extra["tabpfn"] = predict_tabpfn
     report, table = training.train_and_score(train, validation, test, use_grid=not args.no_grid, extra_models=extra)
 
