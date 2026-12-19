@@ -52,14 +52,14 @@ Columns of every request file, in order: `session_id, request_id, real_s, smooth
 
 ## 5. Who does what
 
-- **The replay client sends the requests.** `goodput/schedule/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. That client, with `run_pilot.py` and `run_benchmark.py`, has been tested only against the stub server in `tests/support/stub_vllm.py`. The real runs used `goodput/serving/msi.py` instead, which reuses `PromptBuilder`, `completion_payload`, `parse_stream_line` and `RequestLog` from this repo.
+- **The replay client sends the requests.** `goodput/schedule/replay.py` sends each request at its scheduled time to a vLLM-style `/v1/completions` endpoint, and `scripts/run_pilot.py` and `scripts/run_benchmark.py` run it. Those scripts rebuild the schedule from the trace (they do not read the CSV files), so the trace must be on the machine that runs them. The CSV files are a readable copy of the same schedule, for checking and for sizing runs. That client, with `run_pilot.py` and `run_benchmark.py`, has been tested only against the stub server in `tests/support/stub_vllm.py`. The real runs used Myan's own `pilot.py`, `continue_pilot.py`, `benchmark.py` and `team_replay.py` instead (not in this repo; see `README.md`). `goodput/serving/msi.py` and `scripts/run_msi.py` are our rewrite of them, added afterwards, and reuse `PromptBuilder`, `completion_payload`, `parse_stream_line` and `RequestLog` from this repo.
 - **Anant** owns the data path, the schedules, and `goodput/schedule/replay.py`.
 - **Myan** ran the benchmark on MSI and wrote the MSI scripts and `scripts/score_msi.py` (ridge scores and the validation chart). `git log` shows who committed what.
 - **The neural network, TabPFN and the analysis** start from the processed results, meaning each run folder's `logs.csv` and `meta.json` under `results/runs/<run_id>/`, or the window CSVs from `scripts/build_windows.py`, and run through `scripts/train_models.py`, `scripts/analyze_experiment.py` and `scripts/make_figures.py`.
 
 ## 6. How the benchmark was run, and a generic GPU start
 
-The real runs used MSI, not Colab: one A100-SXM4-40GB, Slurm job 10606036, Apptainer, vLLM 0.18.1, torch 2.10.0+cu128, CUDA 12.8 and `--dtype half` (`results/environment.json`). `README.md` describes the MSI scripts under "How the benchmark was run on MSI". The commands below are the generic start that the repo's own scripts support; they were not the path of the real runs.
+The real runs used MSI, not Colab: one A100-SXM4-40GB, Slurm job 10606036, Apptainer, vLLM 0.18.1, torch 2.10.0+cu128, CUDA 12.8 and `--dtype half` (`results/environment.json`). `README.md` describes them under "Running the benchmark on MSI". The commands below are the generic start that the repo's own scripts support; they were not the path of the real runs.
 
 ```
 git clone https://github.com/gupta-builds/CSCI-4521-Final-Project.git
@@ -79,6 +79,6 @@ The README has the rest of the runbook (pilot, operating point, targets, manifes
 
 - `requirements.txt` lists `httpx` and, as its last line, `tabpfn` (extra credit; it pulls in huggingface_hub, pydantic, lightgbm, skrub and more, so delete that line for a lighter install). numpy, pandas, matplotlib, scikit-learn and torch come from the course conda environment, and vLLM is not listed at all; `scripts/msi_a100.sbatch` installs vllm 0.18.1, pandas 2.2.3 and httpx 0.28.1 inside the MSI container. Install what is missing elsewhere. The results come from MSI only (`results/environment.json`).
 - The server must keep running while the client runs, so start it in the background (for example `nohup bash scripts/serve_vllm.sh small > server.log 2>&1 &`) or in a second terminal. This is a suggestion and has not been tried.
-- There are 335 tests. The 5 that need the real trace skip with a message when `data/raw/` is empty. The real TabPFN test runs once `tabpfn` is installed (it is in `requirements.txt`) and downloads its weights on first use.
+- There are 337 tests. The 5 that need the real trace skip with a message when `data/raw/` is empty. The real TabPFN test runs once `tabpfn` is installed (it is in `requirements.txt`) and downloads its weights on first use.
 - **`scripts/serve_vllm.sh` passes `--dtype bfloat16`; the MSI run used `--dtype half`** (float16, see `results/environment.json` and `results/server_<limit>.json`). `config.WEIGHTS_GB` and the capacity arithmetic in `config.py` are written for bf16 weights; float16 weights also take 2 bytes each.
 - `results/` is git-ignored and not in the repository. `README.md` states the Tier A numbers and the commands that make them.
