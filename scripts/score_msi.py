@@ -24,7 +24,7 @@ def draw_chart(stats, folder):
     fig.text(.045, .863, "Mean qualifying requests per second   /   30-second windows per condition",
              fontsize=12, color="#445A6C")
 
-    for i, (limit, label, color) in enumerate([("small","2,048", "#006B66"), ("large","8,192", "#3857AE")]):
+    for i, (limit, label, color) in enumerate([("small", "2,048", "#006B66"), ("large", "8,192", "#3857AE")]):
         rows = stats.xs(limit, level="limit").loc[["original", "uniform"]]
         x = np.arange(2) + (i - 0.5) * .37
         ax.bar(x, rows["mean"], width=.33, color=color, label=label + " tokens per step", zorder=2)
