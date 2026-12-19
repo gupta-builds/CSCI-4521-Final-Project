@@ -33,6 +33,8 @@ def replay_with_failures(share):
     return replay
 
 
+@unittest.skipUnless((config.PROJECT_DIR / "handoff" / "benchmark_requests_n120.csv").is_file(),
+                     "handoff/ is not in the repository; run scripts/export_requests.py first")
 class RunMsiTests(unittest.TestCase):
     def finished_runs(self, share):
         with tempfile.TemporaryDirectory() as folder:

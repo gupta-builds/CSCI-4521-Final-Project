@@ -1,6 +1,6 @@
 # Does Request Timing Change the Best GPU Batching Setting?
 
-Authors: Anant Gupta and Myan Gupta. Final project for CSCI 4521 (Applied Machine Learning) at the University of Minnesota. See [`HANDOFF.md`](HANDOFF.md) for windows, number of tokens, splitting, the CSV files in `handoff/`, responsibilities and how we executed the benchmark on MSI.
+Authors: Anant Gupta and Myan Gupta. Final project for CSCI 4521 (Applied Machine Learning) at the University of Minnesota. See [`HANDOFF.md`](HANDOFF.md) for windows, number of tokens, splitting, the request files that `scripts/export_requests.py` writes to `handoff/`, responsibilities and how we executed the benchmark on MSI.
 
 ## Overview
 
@@ -31,11 +31,11 @@ python -m unittest discover -s tests     # 337 tests, about 2 minutes
 python tests/support/dry_run.py          # every script against a stub server, about 3 minutes
 python scripts/check_data.py             # trace: counts next to the expected counts
 python scripts/window_check.py           # trace: 30 s against 60 s windows
-python scripts/export_requests.py        # trace: rewrites handoff/
+python scripts/export_requests.py        # trace: writes handoff/ (not in the repository)
 jupyter nbconvert --to notebook --execute final_project.ipynb   # about 4 minutes, dry-run data
 ```
 
-The 337 tests include 5 that need the trace and skip with a message when `data/raw/` is empty. On Windows, `tests/scripts/test_run_msi.py` currently fails to import because `scripts/run_msi.py` imports `fcntl`, which only exists on Unix (336 tests run, 1 error).
+The 337 tests include 5 that need the trace and skip with a message when `data/raw/` is empty. Two more, in `tests/scripts/test_run_msi.py`, read `handoff/` and skip until `scripts/export_requests.py` has written it. On Windows, `tests/scripts/test_run_msi.py` currently fails to import because `scripts/run_msi.py` imports `fcntl`, which only exists on Unix (336 tests run, 1 error).
 
 ## Running with a GPU
 
@@ -61,8 +61,8 @@ The real jobs ran on one A100 in an Apptainer image (`python312-bookworm.sif`, f
 |---|---|
 | `config.py`, `final_project.ipynb` | every number with its reason; the pipeline on dry-run data |
 | `goodput/` | `data`, `schedule`, `serving`, `models` (ridge, network, TabPFN) and `reporting`, one per pipeline stage |
-| `scripts/`, `tests/`, `handoff/` | the commands above; unit tests with `support/` fixtures and stub server; CSV request schedules for the GPU benchmark |
-| `data/`, `results/` | the trace; run logs, windows, models, figures (not in the repository) |
+| `scripts/`, `tests/` | the commands above; unit tests with `support/` fixtures and stub server |
+| `data/`, `results/`, `handoff/` | the trace; run logs, windows, models, figures; the CSV request schedules that `scripts/export_requests.py` writes from the trace (none of the three is in the repository) |
 
 Code under `goodput/` and `scripts/` imports only the standard library, NumPy, pandas, matplotlib, PyTorch and httpx, except `goodput/models/tabpfn_model.py`; `tests/scripts/test_imports.py` checks this.
 
