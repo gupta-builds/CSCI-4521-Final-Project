@@ -110,6 +110,10 @@ async def run(stage):
                 failed = sum(not r.ok for r in logs)
                 if len(logs) != len(queue) or failed == len(queue):
                     raise RuntimeError(f"Check the server log for {spec.run_id}")
+                if not is_pilot and failed / len(logs) > config.PILOT_MAX_FAILED:
+                    # Without a meta file the run is repeated by the next job.
+                    print(spec.run_id, failed, "of", len(logs), "requests failed, not marked finished")
+                    continue
                 if is_pilot:
                     row = pilot.summarize_rung(logs, limit, n, metrics)
                 else:
