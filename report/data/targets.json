@@ -1,0 +1,9 @@
+{
+  "arm": "original",
+  "completed_requests": 980,
+  "first_token": 1.1001086095348003,
+  "inter_token": 0.051050797273608624,
+  "limit": "small",
+  "percentile": 90,
+  "rung": 60
+}

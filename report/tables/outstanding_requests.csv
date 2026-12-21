@@ -1,0 +1,17 @@
+run_id,split,stretch,arm,limit,requests,max_outstanding
+train-s0-original-small,train,0,original,small,958,13
+train-s0-uniform-small,train,0,uniform,small,958,11
+train-s1-original-small,train,1,original,small,755,19
+train-s1-uniform-small,train,1,uniform,small,755,11
+validation-s0-original-small,validation,0,original,small,1084,96
+validation-s0-uniform-small,validation,0,uniform,small,1084,52
+test-s0-original-small,test,0,original,small,1425,183
+test-s1-original-small,test,1,original,small,508,14
+train-s0-original-large,train,0,original,large,958,13
+train-s0-uniform-large,train,0,uniform,large,958,12
+train-s1-original-large,train,1,original,large,755,19
+train-s1-uniform-large,train,1,uniform,large,755,10
+validation-s0-original-large,validation,0,original,large,1084,77
+validation-s0-uniform-large,validation,0,uniform,large,1084,47
+test-s0-original-large,test,0,original,large,1425,164
+test-s1-original-large,test,1,original,large,508,14

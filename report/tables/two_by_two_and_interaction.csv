@@ -1,0 +1,4 @@
+timing,stretches,small_2048,large_8192,gain,low,high,stretches_large_better
+original,5,0.488448,0.500130,0.011682,-0.005000,0.028365,4.000000
+uniform,3,0.575677,0.587390,0.011713,-0.022730,0.046156,3.000000
+interaction (uniform minus original gain),3,,,0.002058,-0.004196,0.008312,

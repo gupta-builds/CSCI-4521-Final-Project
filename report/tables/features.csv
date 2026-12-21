@@ -1,0 +1,15 @@
+feature,label,meaning,correlation_with_goodput
+request_count,Requests,Requests scheduled in the window,0.980422
+mean_arrival_gap,Mean gap,Mean seconds between consecutive scheduled sends (30 when fewer than two),-0.590231
+max_arrival_gap,Longest gap,Longest seconds between consecutive scheduled sends (30 when fewer than two),-0.640178
+peak_rate,Peak rate,Most requests scheduled in any one second,0.815767
+mean_new_tokens,Mean new tokens,Mean new prompt tokens per request,-0.175695
+max_new_tokens,Longest new prompt part,Largest new prompt token count of one request,0.241364
+total_new_tokens,Total new tokens,Sum of new prompt tokens,0.694835
+mean_input_tokens,Mean input tokens,"Mean whole prompt length, cached prefix included",-0.024080
+mean_output_tokens,Mean output tokens,Mean generated tokens per request,-0.203049
+max_output_tokens,Longest output,Largest generated token count of one request,0.189981
+active_sessions,Active sessions,Sessions with a send in the window or whose first and last sends surround its start,0.808442
+prev_total_new_tokens,"New tokens, previous window","total_new_tokens of the previous window, 0 for the first",0.428243
+token_limit,Token limit,"max_num_batched_tokens of the run (2,048 or 8,192)",0.004026
+total_new_tokens_over_limit,New tokens / limit,total_new_tokens divided by token_limit,0.488848

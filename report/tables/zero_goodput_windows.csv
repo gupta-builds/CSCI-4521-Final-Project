@@ -1,0 +1,5 @@
+model,zero_windows,zero_at_2048,zero_at_8192,mean_prediction_on_zero,share_of_error_on_zero,share_of_error_in_stretch0
+Training mean,30,16,14,0.571212,0.218652,0.672157
+Ridge,30,16,14,1.140619,0.593163,0.897556
+Neural network,30,16,14,0.998329,0.578518,0.904061
+TabPFN,30,16,14,1.135871,0.605104,0.895183

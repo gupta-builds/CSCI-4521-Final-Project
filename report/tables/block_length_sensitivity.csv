@@ -1,0 +1,10 @@
+block_length,model,low,high
+3,Ridge,-0.011892,0.183288
+3,Neural network,0.036595,0.193906
+3,TabPFN,0.000815,0.183923
+5,Ridge,-0.051613,0.192471
+5,Neural network,0.001768,0.202799
+5,TabPFN,-0.040064,0.193947
+8,Ridge,-0.092704,0.203944
+8,Neural network,-0.025152,0.213052
+8,TabPFN,-0.077378,0.206794

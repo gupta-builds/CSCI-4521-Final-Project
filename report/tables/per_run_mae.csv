@@ -1,0 +1,5 @@
+run_id,replay_run,stretch,limit,windows,baseline,ridge,network,tabpfn
+test-s0-original-small,22,0,small,60,0.443232,0.442061,0.398138,0.432828
+test-s1-original-small,24,1,small,44,0.293388,0.065879,0.050616,0.067171
+test-s0-original-large,23,0,large,60,0.434747,0.420913,0.381917,0.407369
+test-s1-original-large,25,1,large,44,0.290565,0.068436,0.062265,0.066981

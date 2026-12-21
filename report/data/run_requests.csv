@@ -1,0 +1,17 @@
+run_id,requests,good,max_outstanding
+train-s0-original-small,958,947,13
+train-s0-uniform-small,958,954,11
+train-s1-original-small,755,738,19
+train-s1-uniform-small,755,748,11
+validation-s0-original-small,1084,778,96
+validation-s0-uniform-small,1084,844,52
+test-s0-original-small,1425,666,183
+test-s1-original-small,508,505,14
+train-s0-original-large,958,950,13
+train-s0-uniform-large,958,958,12
+train-s1-original-large,755,744,19
+train-s1-uniform-large,755,755,10
+validation-s0-original-large,1084,810,77
+validation-s0-uniform-large,1084,883,47
+test-s0-original-large,1425,719,164
+test-s1-original-large,508,505,14

@@ -1,0 +1,4 @@
+run_id,window_index,start_minutes,scheduled,finished,finished_good,outstanding_at_start,measured_goodput,network_prediction
+test-s0-original-large,11,5.500000,47,47,47,10,1.566667,1.331421
+test-s0-original-large,18,9.000000,46,54,0,97,0.000000,1.358456
+test-s0-original-large,21,10.500000,47,26,0,114,0.000000,1.312150

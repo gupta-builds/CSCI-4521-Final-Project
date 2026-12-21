@@ -1,0 +1,7 @@
+pair,gap_over_within_std,mean_gap,n_runs,runs_first_above_second,std_gap
+baseline minus network,1.024388,0.142249,4,4,0.107926
+baseline minus ridge,0.786248,0.116161,4,4,0.125593
+baseline minus tabpfn,0.843456,0.121896,4,4,0.119146
+network minus tabpfn,-0.102575,-0.020353,4,0,0.012787
+ridge minus network,0.129375,0.026088,4,4,0.018244
+ridge minus tabpfn,0.027663,0.005735,4,3,0.006853

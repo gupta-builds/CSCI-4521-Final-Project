@@ -1,0 +1,9 @@
+{
+  "command": "vllm serve Qwen/Qwen3-0.6B --host 127.0.0.1 --port 59813 --dtype half --max-model-len 32768 --max-num-batched-tokens 8192 --enable-prefix-caching --enable-chunked-prefill --enable-prompt-tokens-details --max-num-seqs 64 --gpu-memory-utilization 0.9 --seed 4521 --generation-config vllm --enforce-eager",
+  "enable_prefix_caching": true,
+  "limit": "large",
+  "max_model_len": 32768,
+  "max_num_batched_tokens": 8192,
+  "model": "Qwen/Qwen3-0.6B",
+  "seed": 4521
+}

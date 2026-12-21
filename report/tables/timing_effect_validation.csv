@@ -1,0 +1,4 @@
+limit,original,uniform,change_percent,hit_rate_original,hit_rate_uniform
+"2,048 tokens",0.551064,0.597872,8.494208,0.581583,0.732714
+"8,192 tokens",0.573759,0.625532,9.023486,0.533982,0.621627
+both limits pooled,1.124823,1.223404,8.764187,,

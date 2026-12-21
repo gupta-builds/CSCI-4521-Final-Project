@@ -1,0 +1,17 @@
+run_id,split,stretch,arm,limit,prefix_hit_rate
+train-s0-original-small,train,0,original,small,0.829385
+train-s0-uniform-small,train,0,uniform,small,0.829017
+train-s1-original-small,train,1,original,small,0.856181
+train-s1-uniform-small,train,1,uniform,small,0.862699
+validation-s0-original-small,validation,0,original,small,0.581583
+validation-s0-uniform-small,validation,0,uniform,small,0.732714
+test-s0-original-small,test,0,original,small,0.682542
+test-s1-original-small,test,1,original,small,0.810149
+train-s0-original-large,train,0,original,large,0.829321
+train-s0-uniform-large,train,0,uniform,large,0.828876
+train-s1-original-large,train,1,original,large,0.856390
+train-s1-uniform-large,train,1,uniform,large,0.862699
+validation-s0-original-large,validation,0,original,large,0.533982
+validation-s0-uniform-large,validation,0,uniform,large,0.621627
+test-s0-original-large,test,0,original,large,0.545911
+test-s1-original-large,test,1,original,large,0.810181
