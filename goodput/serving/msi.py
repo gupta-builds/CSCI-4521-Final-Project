@@ -18,32 +18,40 @@ from goodput.schedule.results import write_json
 from goodput.serving.serving import run_smoke, scrape_metrics, summarize_metrics
 
 
+def require(condition, message):
+    """Raise ValueError with the message when a check on the exported schedule fails, which also holds under python -O."""
+    if not condition:
+        raise ValueError(message)
+
+
 def validate(frame, splits):
     keys = ["run_id", "session_id"]
-    assert len(frame) and not frame.duplicated(keys + ["request_id"]).any()
-    assert frame.session_id.map(splits.set_index("session_id").split).eq(frame.split).all()
-    assert frame.input_tokens.eq(frame.prefix_tokens + frame.new_tokens).all()
-    assert (frame.input_tokens + frame.output_tokens <= CONTEXT_WINDOW).all()
-    assert frame.output_tokens.gt(0).all() and frame.input_tokens.gt(0).all()
-    assert frame.real_s.ge(0).all() and (frame.real_s // WINDOW_SECONDS).eq(frame.window_real).all()
+    require(len(frame) > 0, "the exported schedule has no rows")
+    require(not frame.duplicated(keys + ["request_id"]).any(), "a request id repeats inside a session")
+    require(frame.session_id.map(splits.set_index("session_id").split).eq(frame.split).all(), "a row's split differs from its session's split in the split table")
+    require(frame.input_tokens.eq(frame.prefix_tokens + frame.new_tokens).all(), "input_tokens is not prefix_tokens plus new_tokens")
+    require((frame.input_tokens + frame.output_tokens <= CONTEXT_WINDOW).all(), "a request does not fit the context window")
+    require(frame.output_tokens.gt(0).all() and frame.input_tokens.gt(0).all(), "a request has no input or no output tokens")
+    require(frame.real_s.ge(0).all() and (frame.real_s // WINDOW_SECONDS).eq(frame.window_real).all(), "real_s is negative or does not match window_real")
     paired = frame.split.isin(["train", "validation"])
-    assert frame.smooth_s.notna().equals(paired) and frame.window_smooth.notna().equals(paired)
+    require(frame.smooth_s.notna().equals(paired) and frame.window_smooth.notna().equals(paired), "smooth_s and window_smooth must be set for exactly the train and validation rows")
     subset = frame[paired]
     if len(subset):
-        assert (subset.smooth_s // WINDOW_SECONDS).eq(subset.window_smooth).all()
+        require((subset.smooth_s // WINDOW_SECONDS).eq(subset.window_smooth).all(), "smooth_s does not match window_smooth")
         shifts = (subset.smooth_s - subset.real_s).groupby([subset.run_id, subset.session_id])
-        assert (shifts.max() - shifts.min() < 0.0011).all(), "Within-session gaps differ."
+        require((shifts.max() - shifts.min() < 0.0011).all(), "Within-session gaps differ.")
     lengths = frame.groupby(keys).size()
-    assert lengths.eq(lengths.index.get_level_values("session_id").map(splits.set_index("session_id").n_requests)).all()
-    assert frame.groupby(keys).request_id.min().eq(0).all()
-    assert frame.groupby(keys).request_id.max().eq(lengths - 1).all()
+    require(lengths.eq(lengths.index.get_level_values("session_id").map(splits.set_index("session_id").n_requests)).all(), "a session's request count differs from the split table")
+    require(frame.groupby(keys).request_id.min().eq(0).all(), "request ids must start at 0 in every session")
+    require(frame.groupby(keys).request_id.max().eq(lengths - 1).all(), "request ids must be consecutive in every session")
 
 
 def schedule(frame, arm):
     column = {"original": "real_s", "uniform": "smooth_s"}[arm]
-    assert frame.run_id.nunique() == 1 and frame[column].notna().all()
+    require(frame.run_id.nunique() == 1, "schedule needs the rows of exactly one run")
+    require(frame[column].notna().all(), f"{column} has missing values")
     ordered = frame.sort_values([column, "session_id", "request_id"])
-    assert ordered.groupby("session_id").cumcount().eq(ordered.request_id).all()
+    require(ordered.groupby("session_id").cumcount().eq(ordered.request_id).all(), "a session's request ids are not in time order")
     last = ordered.groupby("session_id").request_id.max()
     return [ScheduledRequest(r.session_id, r.provider, r.request_id,
                              bool(r.request_id == last[r.session_id]), getattr(r, column),

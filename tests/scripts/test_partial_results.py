@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pandas as pd
+
 import config
 from goodput.models import dataset
 from goodput.reporting import analysis
@@ -60,6 +62,22 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("build_windows.py", done.stderr)
         self.assertNotIn("Traceback", done.stderr)
 
+    def test_train_models_says_when_no_test_window_has_both_limits(self):
+        write_tables(self.root, ("train", "validation", "test"))
+        path = dataset.windows_path(self.root, "test")
+        table = pd.read_csv(path)
+        table[table["limit"] == "small"].to_csv(path, index=False)
+        done = run_script("train_models.py", self.root, "--no-grid")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("both token limits", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
+    def test_build_windows_without_frozen_targets_names_the_script_to_run(self):
+        done = run_script("build_windows.py", self.root)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("freeze_targets.py", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
     def test_analyze_experiment_without_any_window_table_says_so(self):
         done = run_script("analyze_experiment.py", self.root)
         self.assertNotEqual(done.returncode, 0)
@@ -103,7 +121,7 @@ class ScriptTests(unittest.TestCase):
         logs = [RequestLog("A", 1.0, 100, 50, 10, 1.0, 0.1, 0.01, 3.0, True), RequestLog("A", 4.0, 100, 50, 10, 4.0, 0.1, 0.01, 25.0, True)]
         for spec in finished:
             results.save_logs(results.run_log_path(self.root, spec.run_id), logs)
-            results.write_json(results.run_meta_path(self.root, spec.run_id), {"run_id": spec.run_id})
+            results.write_json(results.run_meta_path(self.root, spec.run_id), {"run_id": spec.run_id, "requests": 1, "failed": 0})
         done = run_script("build_windows.py", self.root, "--window-seconds", "10")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn(f"{len(finished)} of {len(benchmark)} benchmark runs are finished", done.stdout)

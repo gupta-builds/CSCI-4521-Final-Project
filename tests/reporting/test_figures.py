@@ -45,6 +45,10 @@ class FigureTests(unittest.TestCase):
         fig = figures.predicted_vs_measured(self.table)
         self.assertEqual(len(fig.axes), 3)
 
+    def test_scatter_without_a_prediction_column_says_so(self):
+        with self.assertRaisesRegex(ValueError, "pred_"):
+            figures.predicted_vs_measured(self.table[["goodput"]])
+
     def test_scatter_axes_say_the_unit(self):
         fig = figures.predicted_vs_measured(self.table)
         self.assertIn("requests per second", fig.axes[0].get_ylabel())

@@ -39,7 +39,9 @@ def run_state(results_dir, run_id):
     if not results.run_is_finished(results_dir, run_id):
         return UNFINISHED
     meta = results.read_json(results.run_meta_path(results_dir, run_id))
-    if meta.get("requests") and meta.get("failed", 0) / meta["requests"] > config.PILOT_MAX_FAILED:  # a run from before the benchmark script checked this
+    if "requests" not in meta or "failed" not in meta:
+        raise ValueError(f"{run_id} has a meta file without its requests and failed counts, so its failed share cannot be checked; run it again")
+    if meta["requests"] and meta["failed"] / meta["requests"] > config.PILOT_MAX_FAILED:
         return TOO_MANY_FAILED
     return FINISHED
 

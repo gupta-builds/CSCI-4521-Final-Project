@@ -28,7 +28,10 @@ def run_script(name, *args, results_dir=None):
 
 def find_bash_with_python():
     """The first bash that can run python (on Windows the bash on PATH may be WSL, which has no python). None if there is none."""
-    candidates = [shutil.which("bash"), r"C:\Program Files\Git\usr\bin\bash.exe", r"C:\Program Files\Git\bin\bash.exe"]
+    git = shutil.which("git")
+    candidates = [shutil.which("bash")]
+    if git:  # Git for Windows keeps its own bash beside the git executable
+        candidates += [str(Path(git).parent.parent / "usr" / "bin" / "bash.exe"), str(Path(git).parent.parent / "bin" / "bash.exe")]
     for bash in filter(None, candidates):
         if Path(bash).exists():
             probe = subprocess.run([bash, "-c", "command -v python"], capture_output=True, text=True)
@@ -114,9 +117,10 @@ class CheckDataTests(unittest.TestCase):
         done = run_script("check_data.py", "--path", str(self.path), "--hash")
         self.assertEqual(done.stdout.strip(), "mismatch")
 
-    def test_script_prints_only_aggregates(self):
+    def test_script_prints_only_aggregates_and_exits_1_when_a_fact_differs(self):
         done = run_script("check_data.py", "--path", str(self.path))
-        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.returncode, 1, done.stderr)  # the synthetic file cannot reproduce the real trace's facts
+        self.assertRegex(done.stdout, r"[1-9]\d* fact\(s\) differ")
         for secret in ("u1", "u2", "2026-01"):  # user ids and timestamps from the file must never be printed
             self.assertNotIn(secret, done.stdout)
         self.assertIn("pool sessions (truncate)", done.stdout)

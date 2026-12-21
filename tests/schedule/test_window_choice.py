@@ -44,6 +44,13 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(window_choice.keeps_thirty_seconds(self.rows(7.9, 0.0)))
         self.assertFalse(window_choice.keeps_thirty_seconds(self.rows(20, 0.25)))  # the share must be below 25 percent, not equal
 
+    def test_a_missing_reference_row_is_an_error_with_a_message(self):
+        with self.assertRaisesRegex(ValueError, "no 30-second row"):
+            window_choice.keeps_thirty_seconds([])
+        rows = self.rows(10, 0.0)
+        rows[0]["window_seconds"] = 30.0 + 1e-12  # a computed length is not compared with ==
+        self.assertTrue(window_choice.keeps_thirty_seconds(rows))
+
 
 class CheckWindowsTests(unittest.TestCase):
     def test_one_row_per_rung_length_and_arm(self):

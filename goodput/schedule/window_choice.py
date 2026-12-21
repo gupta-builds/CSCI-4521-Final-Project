@@ -1,5 +1,7 @@
 """Check a window length against the schedule alone: how many requests are scheduled in each window of the start span."""
 
+import math
+
 import numpy as np
 
 import config
@@ -42,5 +44,7 @@ def check_windows(train_sessions, rungs, lengths, n_stretches=config.TRAIN_STRET
 
 def keeps_thirty_seconds(rows):
     """The decision rule: 30 s stays if the reference rung, original arm, has a high enough median and few enough sparse windows."""
-    row = next(r for r in rows if r["rung"] == config.WINDOW_RULE_RUNG and r["window_seconds"] == 30.0 and r["arm"] == "original")
+    row = next((r for r in rows if r["rung"] == config.WINDOW_RULE_RUNG and math.isclose(r["window_seconds"], 30.0) and r["arm"] == "original"), None)
+    if row is None:
+        raise ValueError(f"no 30-second row for rung {config.WINDOW_RULE_RUNG} in the original arm")
     return row["median"] >= config.WINDOW_RULE_MIN_MEDIAN and row["share_sparse"] < config.WINDOW_RULE_MAX_SPARSE_SHARE

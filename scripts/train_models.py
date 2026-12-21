@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets this script import config and goodput
 
 import config
-from goodput.models import dataset, training
+from goodput.models import dataset, metrics, training
 from goodput.schedule import results
 
 
@@ -23,6 +23,8 @@ def main():
     empty = [name for name, table in zip(config.SPLIT_NAMES, (train, validation, test)) if table.empty]
     if empty:
         sys.exit(f"no windows in the {', '.join(empty)} split; run build_windows.py again once a run of every split has finished with at least one full window")
+    if metrics.pair_windows(test).empty:  # the decision scores compare the two limits on the same window
+        sys.exit("no test window was replayed at both token limits; finish both limits of at least one test stretch, then run build_windows.py again")
     extra = {}
     if args.tabpfn:
         from goodput.models.tabpfn_model import predict_tabpfn  # outside the course; imported only when asked for, so the course code never depends on it

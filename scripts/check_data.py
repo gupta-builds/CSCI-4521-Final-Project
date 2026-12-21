@@ -159,6 +159,8 @@ def main():
                  "pool active days (UTC)", "pool most sessions started in one day (UTC)"):
         print(f"{name:55s} {measured[name]:>12,.3f}")
     print(f"\n{mismatches} fact(s) differ from the expected numbers.")
+    if mismatches:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

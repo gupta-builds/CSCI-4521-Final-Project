@@ -42,7 +42,7 @@ class DatasetTests(unittest.TestCase):
     def test_split_tables_hold_only_finished_runs_of_that_split(self):
         for spec in self.specs[:3]:
             results.save_logs(results.run_log_path(self.dir, spec.run_id), self.logs)
-            results.write_json(results.run_meta_path(self.dir, spec.run_id), {"run_id": spec.run_id})
+            results.write_json(results.run_meta_path(self.dir, spec.run_id), {"run_id": spec.run_id, "requests": 1, "failed": 0})
         unfinished = self.specs[3]
         results.save_logs(results.run_log_path(self.dir, unfinished.run_id), self.logs)  # logs but no meta: not finished
         counts = dataset.write_split_tables(self.dir, self.specs, self.targets, window_seconds=10.0)
@@ -56,11 +56,18 @@ class DatasetTests(unittest.TestCase):
 
     def test_run_state_separates_unfinished_runs_from_runs_with_too_many_failed_requests(self):
         for name, meta, expected in (("a", None, dataset.UNFINISHED), ("b", {"requests": 100, "failed": 2}, dataset.FINISHED),
-                                     ("c", {"requests": 100, "failed": 3}, dataset.TOO_MANY_FAILED), ("d", {"run_id": "d"}, dataset.FINISHED)):
+                                     ("c", {"requests": 100, "failed": 3}, dataset.TOO_MANY_FAILED)):
             with self.subTest(run=name):
                 if meta is not None:
                     results.write_json(results.run_meta_path(self.dir, name), meta)
                 self.assertEqual(dataset.run_state(self.dir, name), expected)
+
+    def test_a_meta_file_without_its_counts_cannot_be_trusted(self):
+        for name, meta in (("no_counts", {"run_id": "x"}), ("no_failed", {"requests": 100}), ("no_requests", {"failed": 0})):
+            with self.subTest(meta=name):
+                results.write_json(results.run_meta_path(self.dir, name), meta)
+                with self.assertRaisesRegex(ValueError, "requests and failed counts"):
+                    dataset.run_state(self.dir, name)
 
     def test_a_run_shorter_than_one_window_leaves_its_split_without_a_table(self):
         spec = self.specs[0]

@@ -1,5 +1,7 @@
 """How much KV cache a GPU holds and how many sessions are in flight at each pilot rung."""
 
+import warnings
+
 import numpy as np
 
 import config
@@ -49,6 +51,8 @@ def suggested_rungs(
         exact = fraction * capacity_tokens / demand_per_rung
         rounded = int(round(exact / config.RUNG_ROUNDING)) * config.RUNG_ROUNDING
         rungs.add(min(max(rounded, config.RUNG_ROUNDING), config.MAX_SUGGESTED_RUNG))
+    if len(rungs) < len(fractions):
+        warnings.warn(f"{len(fractions)} KV fractions gave only {len(rungs)} distinct rungs: {sorted(rungs)}", UserWarning, stacklevel=2)
     return sorted(rungs)
 
 

@@ -43,6 +43,10 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(capacity.suggested_rungs(1_000_000, 20_000, 100.0), [150, 240])  # 300 and above are capped, so the list has repeats removed
         self.assertEqual(capacity.suggested_rungs(0, 20_000, 100.0), [10])  # no room at all: the smallest rung
 
+    def test_rungs_that_collapse_into_one_are_reported(self):
+        with self.assertWarnsRegex(UserWarning, "only 1 distinct rungs"):
+            self.assertEqual(capacity.suggested_rungs(1e6, 1e6, 600.0), [10])
+
     def test_mean_capped_duration(self):
         sessions = [make_session("a", 0, [0.0, 10.0, 500.0]), make_session("b", 0, [0.0, 100.0])]
         self.assertEqual(capacity.mean_capped_duration(sessions, max_gap=60.0), (70.0 + 60.0) / 2)

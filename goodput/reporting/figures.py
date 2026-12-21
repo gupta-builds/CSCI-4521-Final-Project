@@ -113,6 +113,8 @@ def mae_bars(report):
 def predicted_vs_measured(table):
     """Figure 3: one panel per model, predicted goodput against measured goodput, with the perfect-prediction line."""
     models = [c[len("pred_"):] for c in table.columns if c.startswith("pred_")]
+    if not models:
+        raise ValueError("the table has no pred_ column to plot")
     columns = 2 if len(models) > 1 else 1
     rows = math.ceil(len(models) / columns)
     fig, axes = plt.subplots(rows, columns, figsize=(8, 3.6 * rows + 0.6), sharex=True, sharey=True, squeeze=False)

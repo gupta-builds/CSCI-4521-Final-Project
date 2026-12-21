@@ -15,6 +15,8 @@ def main():
     parser.add_argument("--window-seconds", type=float, default=config.WINDOW_SECONDS)
     parser.add_argument("--results-dir", type=Path, default=config.RESULTS_DIR)
     args = parser.parse_args()
+    if not (args.results_dir / results.TARGETS_NAME).is_file():
+        sys.exit(f"no {results.TARGETS_NAME} in {args.results_dir}; run freeze_targets.py first")
     targets = dataset.load_targets(args.results_dir)
     manifest = plan.load_manifest(args.results_dir / results.MANIFEST_NAME)
     benchmark = [s for s in manifest if s.kind == "benchmark"]
