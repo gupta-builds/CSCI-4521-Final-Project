@@ -41,7 +41,7 @@ def block_bootstrap(
     confidence=config.CONFIDENCE_LEVEL,
     seed=config.SEED,
 ):
-    """Extension, not in the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent."""
+    """Outside the course: moving-block bootstrap percentile interval, since the test windows of one run are correlated, not independent."""
     blocks = block_pool(replay_run, window_index, block_length)
     n_windows = len(np.asarray(replay_run))
     rng = np.random.default_rng(seed)
@@ -60,13 +60,13 @@ def block_bootstrap(
 
 
 def block_mae_interval(y_true, y_pred, replay_run, window_index, **options):
-    """Extension, not in the course: moving-block bootstrap interval of the mae."""
+    """Outside the course: moving-block bootstrap interval of the mae."""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     return block_bootstrap(lambda idx: mean_absolute_error(y_true[idx], y_pred[idx]), replay_run, window_index, **options)
 
 
 def block_gain_interval(y_true, model_pred, baseline_pred, replay_run, window_index, **options):
-    """Extension, not in the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins."""
+    """Outside the course: block-bootstrap interval of baseline mae minus model mae, above 0 when the model wins."""
     y_true, model_pred, baseline_pred = np.asarray(y_true), np.asarray(model_pred), np.asarray(baseline_pred)
 
     def gain(idx):

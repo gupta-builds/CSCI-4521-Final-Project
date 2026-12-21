@@ -40,6 +40,7 @@ def validate(frame, splits):
         require((subset.smooth_s // WINDOW_SECONDS).eq(subset.window_smooth).all(), "smooth_s does not match window_smooth")
         shifts = (subset.smooth_s - subset.real_s).groupby([subset.run_id, subset.session_id])
         require((shifts.max() - shifts.min() < 0.0011).all(), "Within-session gaps differ.")
+    # outside the course: pandas groupby checks the request ids of each session
     lengths = frame.groupby(keys).size()
     require(lengths.eq(lengths.index.get_level_values("session_id").map(splits.set_index("session_id").n_requests)).all(), "a session's request count differs from the split table")
     require(frame.groupby(keys).request_id.min().eq(0).all(), "request ids must start at 0 in every session")
@@ -51,6 +52,7 @@ def schedule(frame, arm):
     require(frame.run_id.nunique() == 1, "schedule needs the rows of exactly one run")
     require(frame[column].notna().all(), f"{column} has missing values")
     ordered = frame.sort_values([column, "session_id", "request_id"])
+    # outside the course: pandas cumcount numbers each session's requests in time order
     require(ordered.groupby("session_id").cumcount().eq(ordered.request_id).all(), "a session's request ids are not in time order")
     last = ordered.groupby("session_id").request_id.max()
     return [ScheduledRequest(r.session_id, r.provider, r.request_id,

@@ -23,6 +23,7 @@ class RidgeRegression:
         x_mean, y_mean = features.mean(axis=0), targets.mean()
         centred = features - x_mean  # centring takes the intercept out of the penalised problem
         gram = centred.T @ centred + self.penalty * np.eye(features.shape[1])
+        # outside the course: the closed-form ridge fit solved directly with np.linalg.solve, with no iteration
         self.coef_ = np.linalg.solve(gram, centred.T @ (targets - y_mean))  # raises LinAlgError if singular, which only happens at penalty 0
         self.intercept_ = float(y_mean - x_mean @ self.coef_)
         return self
@@ -43,6 +44,7 @@ def fit_ridge_gd(features, targets, penalty, tol=1e-10, max_steps=100000):
     z = scaler.transform(features)  # each column has training mean 0 and std 1
     yc = targets - targets.mean()  # centred, so the intercept is the training mean and is not penalised
     hessian = 2 * (z.T @ z + penalty * np.eye(z.shape[1]))  # of rss + penalty * |w|^2, the same at every w
+    # outside the course: the largest eigenvalue of the hessian (np.linalg.eigvalsh) sets the largest safe step
     step = 1.0 / np.linalg.eigvalsh(hessian).max()  # 1 over L, with L the largest eigenvalue of the hessian
     w = np.zeros(z.shape[1])
     start = np.linalg.norm(2 * z.T @ yc)  # size of the gradient at w = 0

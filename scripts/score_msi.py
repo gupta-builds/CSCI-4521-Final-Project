@@ -58,6 +58,7 @@ def test_latency(destination, specs):
             log = pd.read_csv(results.run_log_path(destination, spec.run_id))
             tables.append(log.assign(limit=spec.limit))
     raw = pd.concat(tables, ignore_index=True)
+    # outside the course: pandas groupby gives the mean latency of the completed requests at each limit
     summary = raw[raw.ok].groupby("limit")[["first_token_latency", "mean_inter_token_latency"]].mean() * 1000
     summary.columns = ["ttft_ms", "tpot_ms"]
     summary["failed"] = (~raw.ok).groupby(raw.limit).sum()
@@ -68,7 +69,7 @@ def fit(train, val, interaction=False):
     def features(frame):
         x = dataset.features_of(frame)
         if interaction:
-            x = np.column_stack([x, frame.peak_rate * frame.token_limit])
+            x = np.column_stack([x, frame.peak_rate * frame.token_limit])  # outside the course: an interaction feature for a second ridge fit
         return x
 
     # Fit the scaler on training windows only.
@@ -96,7 +97,7 @@ def analyze(out):
             raise ValueError(f"Missing log for {run.run_id}")
     targets = dataset.load_targets(out)
     meta = [results.read_json(results.run_meta_path(out, r.run_id)) for r in runs]
-    status = pd.json_normalize(meta)
+    status = pd.json_normalize(meta)  # outside the course: pandas json_normalize flattens the nested run records into columns
     status.to_csv(out / "run_status.csv", index=False)
     print(status[["run_id", "requests", "failed", "p95_dispatch_lag"]].to_string(index=False))
     if status.requests.sum() != 15054 or (status.failed >= status.requests).any():
@@ -105,11 +106,13 @@ def analyze(out):
     counts = dataset.write_split_tables(out, runs, targets)
     train = dataset.read_split(out, "train")
     val = dataset.read_split(out, "validation")
+    # outside the course: pandas groupby with agg gives the mean goodput at each arm and limit
     stats = val.groupby(["arm", "limit"]).goodput.agg(["mean", "std", "var", "size"])
     stats.to_csv(out / "chart_data.csv")
     draw_chart(stats, out)
 
     # Select on validation only. The smaller limit wins an exact tie.
+    # outside the course: pandas unstack and idxmax pick the limit with the higher validation goodput
     scores = stats["mean"].unstack()[["small", "large"]]
     choice = scores.idxmax(axis=1)
     scores.to_csv(out / "validation_goodput.csv")

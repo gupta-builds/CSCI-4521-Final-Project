@@ -20,7 +20,7 @@ class FeedForward(nn.Module):
     def __init__(self, n_features, hidden_sizes=config.HIDDEN_SIZES, seed=config.SEED):
         """Seed torch, then draw the weights of every layer."""
         super().__init__()
-        torch.manual_seed(seed)  # seeded just before the draw, so one seed always gives the same weights
+        torch.manual_seed(seed)  # outside the course: seeded just before the draw, so one seed always gives the same weights
         widths = [n_features, *hidden_sizes]
         self.hidden = nn.ModuleList([nn.Linear(widths[i], widths[i + 1]) for i in range(len(hidden_sizes))])  # nn.ModuleList is outside the course; it holds a variable number of hidden layers
         self.output = nn.Linear(widths[-1], 1)
@@ -72,11 +72,12 @@ def train_network(model, train_x, train_y, val_x, val_y, learning_rate=config.LE
     path.parent.mkdir(parents=True, exist_ok=True)
     train = WindowData(train_x, train_y)
     val = WindowData(val_x, val_y)
-    torch.manual_seed(seed)  # the batch order of every epoch follows from this seed, so one seed always gives the same training
+    torch.manual_seed(seed)  # outside the course: the batch order of every epoch follows from this seed, so one seed always gives the same training
     loader = DataLoader(train, batch_size=batch_size, shuffle=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     loss_fn = nn.MSELoss()
     history = TrainingHistory()
+    # outside the course: early stopping ends training once the validation loss stops improving, before the network memorizes the training windows
     best_loss, waited = float("inf"), 0
     try:
         torch.save(model.state_dict(), path)  # the starting weights, in case no epoch ever improves

@@ -96,7 +96,7 @@ def count_late(table):
 def sample_table(table, rows):
     """Whole sessions of the first train stretch, in start order, while the total stays at or under rows requests."""
     part = table[table["run_id"] == "train-s0"]
-    counts = part.groupby("session_id").size()
+    counts = part.groupby("session_id").size()  # outside the course: pandas groupby counts each session's requests
     keep, total = [], 0
     for sid in part[part["request_id"] == 0].sort_values("real_s")["session_id"]:
         if keep and total + counts[sid] > rows:

@@ -21,7 +21,7 @@ def evaluate(test, predictions, baseline_name=BASELINE):
             "mae": metrics.mean_absolute_error(truth, predicted),
             "per_run_mae": per_run,
             "run_mae_summary": metrics.run_summary(list(per_run.values())),  # primary: mean and spread of the per-run mae
-            "mae_interval_ext_block_bootstrap": metrics.block_mae_interval(truth, predicted, runs, indices),  # extension, not in the course
+            "mae_interval_ext_block_bootstrap": metrics.block_mae_interval(truth, predicted, runs, indices),  # outside the course
         }
         if name != baseline_name:
             entry["gain_over_baseline"] = report["models"][baseline_name]["mae"] - entry["mae"]  # the baseline is scored first

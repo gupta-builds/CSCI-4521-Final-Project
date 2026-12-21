@@ -26,6 +26,7 @@ def t_interval(values):
 
 def stretch_differences(windows):
     """One row per (split, stretch, arm): mean window goodput at each limit and large minus small."""
+    # outside the course: pandas groupby and unstack lay the two limits side by side for each stretch
     per_run = windows.groupby(["split", "stretch", "arm", "limit"])["goodput"].mean().unstack("limit")
     per_run = per_run.reindex(columns=["small", "large"]).reset_index()  # keeps both columns even if one limit has no runs at all
     per_run = per_run.dropna(subset=["small", "large"])  # a stretch needs both limits to give a difference
@@ -35,6 +36,7 @@ def stretch_differences(windows):
 
 def left_out_stretches(windows):
     """One line for each stretch that has windows at only one limit, so it cannot give a difference."""
+    # outside the course: pandas groupby with a custom aggregation lists the limits each stretch has
     seen = windows.groupby(["split", "stretch", "arm"])["limit"].agg(lambda limits: sorted(set(limits)))
     return [f"{split} stretch {stretch} {arm}: only the {limits[0]} limit has finished" for (split, stretch, arm), limits in seen.items() if len(limits) < 2]
 
@@ -42,7 +44,7 @@ def left_out_stretches(windows):
 def arm_summary(differences):
     """Per arm: mean and spread of goodput per limit across stretches, the large minus small gap against that spread, and a t interval."""
     summary = {}
-    for arm, rows in differences.groupby("arm"):
+    for arm, rows in differences.groupby("arm"):  # outside the course: pandas groupby gives one table per arm
         mean, low, high = t_interval(rows["difference"])
         gap = metrics.paired_gap(rows["large"], rows["small"])  # large minus small, the stretches pair up
         summary[arm] = {"n_stretches": len(rows), "mean_difference": mean, "low": low, "high": high,
@@ -55,6 +57,7 @@ def arm_summary(differences):
 
 def interaction(differences):
     """Uniform difference minus original difference on the stretches that ran in both arms, with its spread; None when no stretch did."""
+    # outside the course: pandas pivot_table puts the two arms of a stretch in one row
     wide = differences.pivot_table(index=["split", "stretch"], columns="arm", values="difference").dropna()
     if wide.empty or not {"original", "uniform"} <= set(wide.columns):
         return None
@@ -70,6 +73,7 @@ def flips(differences):
     if {"original", "uniform"} <= set(summary) and summary["original"]["best_limit"] != summary["uniform"]["best_limit"]:
         lines.append(f"The best limit flips between arms on average: {summary['original']['best_limit']} under original timing, "
                      f"{summary['uniform']['best_limit']} under even spacing.")
+    # outside the course: pandas pivot_table puts the two arms of a stretch in one row
     wide = differences.pivot_table(index=["split", "stretch"], columns="arm", values="difference").dropna()
     for (split, stretch), row in wide.iterrows() if {"original", "uniform"} <= set(wide.columns) else []:
         if (row["original"] > 0) != (row["uniform"] > 0):

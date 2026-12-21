@@ -17,12 +17,14 @@ def stable_hash(text):
 
 def provider_sequence(provider, seed=config.SEED, length=config.CONTEXT_WINDOW):
     """The one fixed random sequence of a provider, shared by all its sessions (the shared system prompt)."""
+    # outside the course: a seeded NumPy generator, so the same provider always gets the same ids
     rng = np.random.default_rng(np.random.SeedSequence([seed, PURPOSE_PROVIDER, stable_hash(provider)]))
     return rng.integers(0, config.PROMPT_ID_LIMIT, size=length, dtype=np.int32)
 
 
 def fresh_tokens(session_id, round_index, count, seed=config.SEED):
     """Random ids that belong to one round of one session; the same call always gives the same ids."""
+    # outside the course: a seeded NumPy generator, so the same round always gets the same ids
     rng = np.random.default_rng(np.random.SeedSequence([seed, PURPOSE_FRESH, stable_hash(session_id), round_index]))
     return rng.integers(0, config.PROMPT_ID_LIMIT, size=count, dtype=np.int32)
 
