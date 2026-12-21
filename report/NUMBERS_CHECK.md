@@ -1,8 +1,59 @@
-# Numbers check: draft v9 against the repository
+# Numbers check: final report against the repository, and draft v9 as history
 
-Checked on 2026-12-20 against the repository state described in the commit that adds this file. Verdicts: MATCH (the repo value rounds to the draft value), MISMATCH (it does not), UNVERIFIED (the repo cannot reproduce the number; the closest repo value is given), MISSING (the draft needs a number or figure that is not in the repo).
+Two checks are in this file. The first, "Final report", covers `CSCI4521_Report_human.docx` (checked 2026-12-20 against repository commit 9797cab, the one tagged `final-submission`). The second, "Draft v9 (history)", is the earlier check of draft v9, kept as it was apart from the verdict cells of rows 9, 10, 12 and 91. Verdicts: MATCH (the repo value rounds to the report value), MISMATCH (it does not), UNVERIFIED (the repo cannot reproduce it; the closest value is given), MISSING (the report needs a number or source that is not available).
 
-Sources: `report/data/` (copied from `results/`), `report/tables/`, and for the session counts and user counts `scripts/check_data.py` and `goodput/data/` run on the TraceLab v0.0.2 file. No number in `results/` was changed. Words in quotation marks are only there to locate the claim in v9.
+Sources: `report/data/`, `report/tables/`, `report/equations.md`, `config.py`, the code, the four figure files in `report/figures/report/`, and for the session and user counts `scripts/check_data.py` and `goodput/data/` run on the TraceLab v0.0.2 file. The online checks are dated 2026-12-20. No number in `results/` was changed.
+
+## Final report
+
+Counts: 36 MATCH, 0 MISMATCH, 2 UNVERIFIED, 0 MISSING (38 rows).
+
+| # | Place | Claim | Repo source and value | Verdict |
+| --- | --- | --- | --- | --- |
+| F1 | Table 1, three rows | stretches 3, 3, 5; 0.564, 0.574, +0.010, -0.019 to 0.038; 0.576, 0.587, +0.012, -0.023 to 0.046; 0.488, 0.500, +0.012, -0.005 to 0.028 | tables/table1_goodput_by_timing.csv: 0.5638, 0.5735, +0.0097, -0.0186 to 0.0379; 0.5757, 0.5874, +0.0117, -0.0227 to 0.0462; 0.4884, 0.5001, +0.0117, -0.0050 to 0.0284 | MATCH |
+| F2 | Table 2, MAE, interval, per-run column | 0.377, 0.329 to 0.424, 0.365 +/- 0.085; 0.277, 0.167 to 0.448, 0.249 +/- 0.211; 0.271, 0.165 to 0.441, 0.244 +/- 0.204; 0.249, 0.156 to 0.394, 0.223 +/- 0.193 | tables/table2_test_mae.csv, same to three decimals | MATCH |
+| F3 | Table 2, Test 0 and Test 1 columns | 0.439, 0.292; 0.431, 0.067; 0.420, 0.067; 0.390, 0.056 | tables/table2_test_mae.csv: 0.4390, 0.2920; 0.4315, 0.0672; 0.4201, 0.0671; 0.3900, 0.0564 | MATCH |
+| F4 | Section 5.3 | "between 0.056 and 0.067" on test stretch 1, baseline 0.292 | 0.0564 (network) to 0.0672 (ridge); 0.2920 | MATCH |
+| F5 | Introduction, 5.2, 6 | network 0.249, about 34% below the baseline 0.377 | 0.2489; (0.3768 - 0.2489) / 0.3768 = 33.9% | MATCH |
+| F6 | Section 2 | 665,453 calls, 8,058 sessions, 52 users; 1,555 whole sessions; 36,296 calls from 6,810 sessions | release page of v0.0.2 (665,453 steps, 8,058 sessions, 52 users); scripts/check_data.py (1,555 and 6,810 sessions, 36,296 calls) | MATCH |
+| F7 | Section 2 | split 4,767 / 1,022 / 1,021 (70/15/15), seed 4521, first 240 training sessions for the pilot, five stretches of 120 sessions (two train, one validation, two test) | metrics.json split sizes; config.SEED; plan and manifest code | MATCH |
+| F8 | Section 2 | 32,768 tokens for prompt and reply | config.CONTEXT_WINDOW = 32768 | MATCH |
+| F9 | Section 3 | start gaps capped at one hour, rescaled to 20 minutes, first and last starts fixed with 118 others spaced evenly, pauses capped at 60 s | config.MAX_START_GAP = 3600, MAX_WITHIN_SESSION_GAP = 60; 120 sessions per stretch | MATCH |
+| F10 | Section 3 | vLLM 0.18.1, FP16, chunked prefill, prefix caching, up to 64 sequences, one A100 (40 GB) | data/environment.json, data/server_small.json, server_large.json | MATCH |
+| F11 | Section 3, pilot | rungs 30, 60, 120; up to 2% failures; P90 first token below 30 s at 2,048; 21.9% and 19.9% failed at 120; 980 requests at 60; 1.10 s and 51 ms; 120 sessions in 20 minutes | config.PILOT_MAX_FAILED = 0.02, PILOT_FIRST_TOKEN_CEILING = 30; tables/pilot.csv: 0.219003, 0.198551, 980, 1.100109, 0.051051 | MATCH |
+| F12 | Section 3, window rule | median 19.5 scheduled requests, minimum 8; 4 of 80 windows (5%) with fewer than 3 requests, cutoff 25% | first 40 windows of train stretches 0 and 1, original arm, from data/windows/train.csv: median 19.5 and 4 of 80 at both limits; config.WINDOW_RULE_MIN_MEDIAN = 8, SPARSE_WINDOW_REQUESTS = 3, WINDOW_RULE_MAX_SPARSE_SHARE = 0.25 | MATCH |
+| F13 | Section 3 | 15,054 requests, 16 runs of about 22 to 30 minutes, 396 / 188 / 208 windows | data/run_status.csv; metrics.json | MATCH |
+| F14 | Section 3, features | 14 features; correlations 0.98, 0.82, 0.81, gap correlation 0.97; token counts above 150,000 | tables/features.csv: 0.9804, 0.8158, 0.8084; gap correlation 0.9685; maximum total_new_tokens 200,727 | MATCH |
+| F15 | Section 4 | baseline 0.571; ridge 13 values of lambda from 0.001 to 1,000, lowest validation MAE 0.210 at 10 | metrics.json: 0.5712; config.RIDGE_PENALTIES; 0.2095 at 10.0 | MATCH |
+| F16 | Section 4.2 | 14-64-32-1, 3,073 parameters, 36 settings, winner 0.190 at rate 0.003 and batch 16, patience 5, at most 100 epochs, stopped at epoch 10, kept epoch 5, seeds 4521 to 4525 | metrics.json network (grid of 36, winner 0.19005, best epoch 5, 10 epochs of loss); config.PATIENCE = 5, MAX_EPOCHS = 100 | MATCH |
+| F17 | Section 5.1 | 0.564 to 0.574 (real) and 0.576 to 0.587 (even); interaction +0.002, 95% interval -0.004 to 0.008; five-stretch gain 0.012 (about 2%); all three Table 1 intervals include zero | tables/two_by_two_and_interaction.csv: +0.0021, -0.0042 to 0.0083; 0.0117 / 0.4884 = 2.4% | MATCH |
+| F18 | Section 5.1, Figure 3 text | at least 97% of requests met both targets in five of eight comparisons; three largest gains 0.023 to 0.029 (validation and test stretch 0); test stretch 1 tied | tables/stretch_goodput.csv: five of eight above 0.977 at both limits; gains 0.0227, 0.0277, 0.0294; test 1 gain 0 | MATCH |
+| F19 | Section 5.2 | seeds: range 0.244 to 0.264, mean 0.252, SD 0.007; Ridge 0.277, TabPFN 0.271 | tables/network_five_seeds.csv: 0.2443 to 0.2642, 0.2518, 0.0074; tables/table2_test_mae.csv | MATCH |
+| F20 | Section 5.2, 6 | 64 of 104 pairs equal; 40 others; network 24 (60%), ridge 22 (55%), always 8,192 22 | tables/picking_the_limit.csv | MATCH |
+| F21 | Section 5.2 | 2,000 resamples, five-window blocks; reduction 0.128 with interval 0.002 to 0.203; ridge and TabPFN intervals include zero; network lower bound 0.037 at three, -0.025 at eight | tables/gain_over_baseline.csv: 0.1279, 0.0018 to 0.2028, ridge -0.0516 to 0.1925, TabPFN -0.0401 to 0.1939; tables/block_length_sensitivity.csv: 0.0366, -0.0252 | MATCH |
+| F22 | Section 5.3 | about 90% of network error from stretch 0; 30 zero windows; mean prediction 0.998; 58% of its error | tables/zero_goodput_windows.csv: 0.904, 30, 0.9983, 0.5785 | MATCH |
+| F23 | Section 5.3 | windows 11 and 21 of test stretch 0 at 8,192: 47 scheduled each, 47 finished on time (goodput 1.567), 26 finished and none good, predictions 1.331 and 1.312, 10 and 114 unfinished | tables/example_windows.csv | MATCH |
+| F24 | Section 5.3 | at most 19 unfinished in training, 96 in validation, 183 on test stretch 0; correlation 0.98 in training and 0.30 on that stretch | tables/outstanding_requests.csv: 19, 96, 183; correlation 0.9804 and 0.304 | MATCH |
+| F25 | Section 6 | cache hit rate on validation at 2,048 rose from 58% to 73% | tables/cache_hit_rates.csv: 0.5816 to 0.7327 | MATCH |
+| F26 | Section 6 | the recorded schedule ran first and all runs at 8,192 came before the restart for 2,048 | not recorded in the repo (no run start times); README states it from the benchmark author | UNVERIFIED |
+| F27 | Section 6 | one user is 25% of cleaned sessions; of the 23 test users, 18 also appeared in training | 24.8% from the cleaned pool; 18 of 23 hold for the two training stretches, 23 of 23 for the whole training split | UNVERIFIED (depends on what "training" means) |
+| F28 | Code | the notebook's default settings give test MAE 0.313; the 36-setting search is in scripts/train_models.py | final_project.ipynb run with USE_REAL = True: 0.3132 (row 99 below); the search is goodput/models/fitting.py grid_search, called from scripts/train_models.py | MATCH |
+| F29 | Equation, goodput | g_w = (1/30) sum over i in w of the indicator F_i <= 1.10 s and G_i <= 0.051 s | equations.md and goodput/schedule/windows.py: the same with the exact targets 1.1001 s and 0.05105 s and the completion flag; the text states that finished requests count | MATCH |
+| F30 | Equation image 5 | beta-hat = (X^T X + lambda I)^-1 X^T y | read from the image; equations.md has the same form on centred X and y, as the text says | MATCH |
+| F31 | Images 1 to 4 | files fig1 to fig4 at 6.3 in by 2.71 in | SHA-256 of each embedded PNG equals the file in report/figures/report/ (4 of 4); the alt text of Figure 1 says training stretch 0 | MATCH |
+| F32 | Captions, Figures 1 to 4 | panels as described | viewed: Figure 1 starts (stretch 0) and 14 correlations (396 windows); Figure 2 architecture and loss for seed 4521; Figure 3 goodput and share of requests meeting both targets; Figure 4 MAE in four test runs and network predictions with the dotted line | MATCH |
+| F33 | Citation markers | [1] to [9] | all nine are cited in the text and all nine are in the list; first appearance is not in numerical order ([8], [9], [5] in sections 4.1 and 4.2) | MATCH |
+| F34 | References [1], [4] | vLLM optimization page, Qwen3 report and model | the v0.18.1 page exists and says smaller max_num_batched_tokens gives better inter-token latency; arXiv:2505.09388 and the model page exist | MATCH |
+| F35 | References [2], [3] | ServeGen, NSDI 2026, pp. 1845-1859, arXiv:2505.09999; TraceLab arXiv:2606.30560, v0.0.2, CC BY 4.0 | arXiv page and USENIX proceedings listing give pp. 1845-1859; first author Kan Zhu; release v0.0.2 exists | MATCH |
+| F36 | References [5], [6], [7] | Adam, arXiv:1412.6980, ICLR 2015; Nature 637, pp. 319-326, 2025; Annals of Statistics 17(3), pp. 1217-1241, 1989 | arXiv page (San Diego 2015); Nature DOI 10.1038/s41586-024-08328-6; JSTOR 2241719 with the author spelled Künsch | MATCH |
+| F37 | References [8], [9] | Nature 585, pp. 357-362, 2020, doi 10.1038/s41586-020-2649-2; NeurIPS 2019, pp. 8024-8035 | Nature page and DOI; NeurIPS proceedings page and DBLP | MATCH |
+| F38 | Section 1 and reference [2] | "underestimate the number of servers needed by 50%" | the abstract of arXiv:2505.09999 says "avoids 50% under-provisioning compared to naive workload generation"; the report words it differently (wording note only) | MATCH |
+
+Wording notes (no change to any number): in F27 the answer depends on whether "training" means the two training stretches (18 of 23) or the whole training split (23 of 23). In F38 the report does not use the abstract's words. In F33 the numbering follows a different order from first appearance.
+
+## Draft v9 (history)
+
+The rows below are the check of draft v9 as it stood on 2026-12-20, apart from the verdict cells of rows 9, 10, 12 and 91. Counts for v9: 92 MATCH, 3 MISMATCH, 3 UNVERIFIED, 1 MISSING (99 rows). Rows 9, 10 and 12 are corrected in the final report and row 91 is resolved by references [8] and [9]. Row 52 does not apply to the final report, which words the TabPFN description differently, and rows 77 and 78 correspond to F26.
 
 ## Tables
 
@@ -16,10 +67,10 @@ Sources: `report/data/` (copied from `results/`), `report/tables/`, and for the 
 | 6 | Table 2, Training mean | 0.377; 0.329 to 0.424; 0.365 ± 0.085; 0.439; 0.292 | tables/table2_test_mae.csv | 0.3768; 0.3295 to 0.4243; 0.3655 ± 0.0850; 0.4390; 0.2920 | MATCH |
 | 7 | Table 2, Ridge | 0.277; 0.167 to 0.448; 0.249 ± 0.211; 0.431; 0.067 | same | 0.2773; 0.1675 to 0.4479; 0.2493 ± 0.2105; 0.4315; 0.0672 | MATCH |
 | 8 | Table 2, TabPFN, MAE, interval, per run | 0.271; 0.165 to 0.441; 0.244 ± 0.204 | same | 0.2707; 0.1645 to 0.4396; 0.2436 ± 0.2041 | MATCH |
-| 9 | Table 2, TabPFN, Test 0 | 0.421 | same (mean of the two runs and pooled over the stretch agree) | 0.4201 | MISMATCH (0.420) |
-| 10 | Table 2, TabPFN, Test 1 | 0.068 | same | 0.0671 | MISMATCH (0.067) |
+| 9 | Table 2, TabPFN, Test 0 | 0.421 | same (mean of the two runs and pooled over the stretch agree) | 0.4201 | MISMATCH in v9, corrected in the final report (0.420) |
+| 10 | Table 2, TabPFN, Test 1 | 0.068 | same | 0.0671 | MISMATCH in v9, corrected in the final report (0.067) |
 | 11 | Table 2, Neural network | 0.249; 0.156 to 0.394; 0.223 ± 0.193; 0.390; 0.056 | same | 0.2489; 0.1559 to 0.3937; 0.2232 ± 0.1928; 0.3900; 0.0564 | MATCH |
-| 12 | 5.3 | "all three models had errors between 0.056 and 0.068" on test stretch 1 | same | ridge 0.0672, network 0.0564, TabPFN 0.0671 | MISMATCH (0.056 to 0.067; same rounding as row 10) |
+| 12 | 5.3 | "all three models had errors between 0.056 and 0.068" on test stretch 1 | same | ridge 0.0672, network 0.0564, TabPFN 0.0671 | MISMATCH in v9, corrected in the final report (0.056 to 0.067) |
 | 13 | 5.3 | baseline 0.292 on test stretch 1 | same | 0.2920 | MATCH |
 
 ## Figures
@@ -123,7 +174,7 @@ Sources: `report/data/` (copied from `results/`), `report/tables/`, and for the 
 | 88 | [8] Hollmann et al., Nature 637, pp. 319-326, 2025 | Nature 637(8045), 319-326, 2025 | MATCH |
 | 89 | [9] Kingma and Ba, Adam, ICLR 2015 | dblp: ICLR 2015 (poster); arXiv:1412.6980 | MATCH |
 | 90 | [10] Künsch, Annals of Statistics 17(3), 1989 | JSTOR gives pages 1217-1241; the author's name is spelled with an umlaut in the record, the draft has "Kunsch" | MATCH (spelling) |
-| 91 | v9 cites no source for PyTorch, NumPy, pandas, scikit-learn, matplotlib or httpx | the handout asks for references for any code, models or approaches discussed or borrowed | MISSING |
+| 91 | v9 cites no source for PyTorch, NumPy, pandas, scikit-learn, matplotlib or httpx | the handout asks for references for any code, models or approaches discussed or borrowed | MISSING in v9, resolved in the final report by references [8] (NumPy) and [9] (PyTorch); the final report does not mention pandas, scikit-learn, matplotlib or httpx |
 
 ## Claims from the earlier poster pass that v9 repeats or avoids
 

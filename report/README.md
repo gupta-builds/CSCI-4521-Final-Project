@@ -27,7 +27,7 @@ python scripts/make_report_assets.py --collect-from results
 | `figures/poster/` | The figures of the presented poster, copied unchanged from the git-ignored `results/figures` and `results/figures_s3` |
 | `tables/` | `tables.md` and one CSV per table |
 | `equations.md` | LaTeX of every equation, with the code each one matches |
-| `NUMBERS_CHECK.md` | Every number, table and figure of draft v9 against the repository |
+| `NUMBERS_CHECK.md` | Every number, table, figure, equation and reference of the final report against the repository, and the earlier check of draft v9 |
 | `REPORT_MAP.md` | Which file replaces which figure or table of the draft, and the handout checklist |
 
 ## Where each file in `data/` came from

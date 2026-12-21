@@ -1,6 +1,6 @@
 # Report map
 
-Which file replaces which part of draft v9, and which handout items each serves. Figure widths assume 1 inch page margins, so 6.5 inches fills the text width.
+The final report's four figures are the PNG files in `figures/report/` named below, and its tables and numbers match `tables/` and `data/` (see `NUMBERS_CHECK.md`, section "Final report"). The sentences about the report folder in the top-level `README.md` (the pointer in its first paragraph and its folder-map row) match this folder. The map below was written for draft v9 and names which file replaces which part of it, and which handout items each serves. Figure widths assume 1 inch page margins, so 6.5 inches fills the text width.
 
 ## Figures
 
@@ -50,7 +50,7 @@ Source: `Final Project.docx.pdf`, section 2 and the extra credit. "v9" is the dr
 | Statistical significance | v9, report/ | Block bootstrap, per-run spread, t intervals; `tables/block_length_sensitivity.csv` |
 | At least one graph beyond the architecture diagram | v9, report/ | Figs. 1, 3, 4 |
 | Limitations, real-world use, ethics, harms, biases | v9 | Discussion has limitations and use; ethics and bias are two sentences in v9 |
-| References for any code, models or approaches discussed or borrowed | neither | v9 lists ten references; none for PyTorch, NumPy, pandas, scikit-learn, matplotlib or httpx |
+| References for any code, models or approaches discussed or borrowed | final report | the final report lists references [1] to [9], including [8] NumPy and [9] PyTorch; it does not mention pandas, scikit-learn, matplotlib or httpx (v9 had none of these) |
 | About 5 pages, in full English text | neither | Not measurable from here; v9 has about 3,400 words, four figures, two tables |
 | Extra credit: pre-trained model, its architecture, training procedure and results, compared with the scratch models | v9, report/ | v9 section 4.3 and Table 2; TabPFN is pre-trained on synthetic tabular data and used without updating the weights |
 | AI use cited with the exact place | neither | v9 has a "Use of AI" paragraph; the students check that it names places |
