@@ -35,7 +35,7 @@ python scripts/export_requests.py        # trace: writes handoff/ (not in the re
 jupyter nbconvert --to notebook --execute final_project.ipynb   # about 4 minutes, dry-run data
 ```
 
-The 337 tests include 5 that need the trace and skip with a message when `data/raw/` is empty. Two more, in `tests/scripts/test_run_msi.py`, read `handoff/` and skip until `scripts/export_requests.py` has written it. On Windows, `tests/scripts/test_run_msi.py` currently fails to import because `scripts/run_msi.py` imports `fcntl`, which only exists on Unix (336 tests run, 1 error).
+The 337 tests include 5 that need the trace and skip with a message when `data/raw/` is empty. Two more, in `tests/scripts/test_run_msi.py`, read `handoff/` and skip until `scripts/export_requests.py` has written it.
 
 ## Running with a GPU
 

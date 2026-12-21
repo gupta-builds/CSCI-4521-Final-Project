@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-import fcntl
 import os
 import sys
 import time
@@ -132,6 +131,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["pilot", "benchmark"])
     args = parser.parse_args()
+    import fcntl  # Unix only, so it is imported here and the tests can load this file on Windows
+
     OUT.mkdir(parents=True, exist_ok=True)
     with (OUT / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
